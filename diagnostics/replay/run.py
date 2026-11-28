@@ -50,7 +50,8 @@ def hydrate(source, fixture, scratch):
     mirror = scratch / "mirror.git"
     command([REAL_GIT, "init", "-q", "--bare", mirror])
     objects = git(source, "rev-parse", "--path-format=absolute", "--git-path", "objects").decode().strip()
-    (mirror / "objects/info/alternates").write_text(objects + "\n")
+    if git(source, "rev-parse", "--is-shallow-repository").strip() == b"false":
+        (mirror / "objects/info/alternates").write_text(objects + "\n")
     heads = sorted({e["head"] for e in fixture["events"]})
     pinned = set(heads + [fixture["base"]])
     if not all(HEX.fullmatch(h) for h in pinned):
@@ -60,8 +61,9 @@ def hydrate(source, fixture, scratch):
     absent = missing(mirror, sorted(pinned))
     print("Fetching", len(absent), "pinned commits", flush=True)
     for i in range(0, len(absent), 80):
+        refs = [f"{h}:refs/replay/pins/{h}" for h in absent[i:i+80]]
         git(mirror, "fetch", "--quiet", "--no-tags", "--no-auto-maintenance",
-            "--depth=1", UPSTREAM, *absent[i:i+80])
+            "--depth=1", UPSTREAM, *refs)
     (mirror / "shallow").write_text("".join(h + "\n" for h in sorted(pinned)))
     git(mirror, "update-ref", "refs/heads/main", fixture["base"])
     git(mirror, "symbolic-ref", "HEAD", "refs/heads/main")
@@ -107,7 +109,7 @@ def prepare(fixture, scratch, mirror, variant, slots):
     for e in fixture["events"]:
         if e["pr"] not in refs or e["checked"] < refs[e["pr"]][0]:
             refs[e["pr"]]=(e["checked"],e["head"])
-        if e["kind"]!="green":continue
+        if "path" not in e:continue
         if not SAFE_PATH.fullmatch(e["path"]) or not HEX.fullmatch(e["blob"]):
             raise ValueError("invalid submission input")
         key=(e["head"],e["path"]);targets[key]=e["blob"]
@@ -216,28 +218,53 @@ class Replay:
         raise RuntimeError(f"writer failed for {e['pr']}: {log[-500:]}")
 
     def execute(self,workers,output):
-        events=sorted(self.fixture["events"],key=lambda e:(e["ready"],e["checked"],e["pr"]))
-        ready=[];active={};pos=0;slots=list(range(workers));results=[]
-        started=self.started=time.monotonic();report_at=0
+        events = self.fixture["events"]
+        arrivals = []
+        for index, e in enumerate(events):
+            checks = e.get("checks", [e])
+            for order, check in enumerate(checks):
+                arrivals.append((check["ready"], index, order, check))
+        arrivals.sort(key=lambda a:a[:3])
+        ready = []
+        waiting = {}
+        dispatched_heads = set()
+        active = {}
+        pos = 0
+        slots = list(range(workers))
+        results = []
+        started = self.started = time.monotonic()
+        report_at = 0
         with output.open("w",buffering=1) as log, concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
-            while pos<len(events) or ready or active:
-                now=(time.monotonic()-started)*self.speed
-                while pos<len(events) and events[pos]["ready"]<=now:
-                    e=events[pos]
-                    if self.ref_prs[e["pr"]] > 1:
+            while pos < len(arrivals) or ready or active:
+                now = (time.monotonic() - started) * self.speed
+                while pos < len(arrivals) and arrivals[pos][0] <= now:
+                    stamp, index, order, check = arrivals[pos]
+                    pos += 1
+                    e = events[index]
+                    if order == 0 and self.ref_prs[e["pr"]] > 1:
                         with self.lock:
-                            if e["checked"]>self.refs[e["pr"]][0] and self.refs[e["pr"]][1]!=e["head"]:
+                            if e["checked"] > self.refs[e["pr"]][0]:
                                 git(self.mirror,"update-ref",f"refs/pull/{e['pr']}/head",e["head"],env=self.env)
-                                self.refs[e["pr"]]=(e["checked"],e["head"])
-                    heapq.heappush(ready,(e.get("priority",int(e["kind"]=="green")),e["pr"],pos));pos+=1
+                                self.refs[e["pr"]] = (e["checked"],e["head"])
+                    priority = check.get("priority",int(check["kind"]=="green"))
+                    if index in dispatched_heads or (index in waiting and waiting[index][0] <= priority):
+                        continue
+                    item = dict(e, kind=e.get("override",check["kind"]), reason_hash=check.get("reason_hash",""))
+                    waiting[index] = (priority, order, item)
+                    heapq.heappush(ready,(priority,e["pr"],index,order))
                 while slots and ready:
-                    slot=slots.pop();_,_,idx=heapq.heappop(ready);e=events[idx]
-                    future=pool.submit(self.process,e,slot)
-                    active[future]=(slot,now)
+                    _, _, index, order = heapq.heappop(ready)
+                    if index not in waiting or waiting[index][1] != order:
+                        continue
+                    _, _, item = waiting.pop(index)
+                    slot = slots.pop()
+                    dispatched_heads.add(index)
+                    future = pool.submit(self.process,item,slot)
+                    active[future] = (slot,now)
                 if now>=report_at:
-                    print(f"t={now:.0f}s completed={len(results)} waiting={len(ready)} active={len(active)}",flush=True)
+                    print(f"t={now:.0f}s completed={len(results)} waiting={len(waiting)} active={len(active)}",flush=True)
                     report_at=now+60
-                timeout=min(1, max(0,(events[pos]["ready"]-now)/self.speed)) if pos<len(events) else 1
+                timeout=min(1, max(0,(arrivals[pos][0]-now)/self.speed)) if pos<len(arrivals) else 1
                 if not active:
                     time.sleep(timeout);continue
                 completed,_=concurrent.futures.wait(active,timeout=timeout,return_when=concurrent.futures.FIRST_COMPLETED)
@@ -283,6 +310,8 @@ def main():
         start=time.monotonic();replay=Replay(fixture,scratch,mirror,args.variant,args.slots,10 if args.smoke else 1)
         print("Prepared isolated runner in",round(time.monotonic()-start,1),"s",flush=True)
         r=replay.execute(args.slots,args.output/"decisions.jsonl")
+        if len(r) != len(fixture["events"]):
+            raise ValueError("missing replay results")
         summary=dict(final_tree=replay.final_tree,variant=args.variant,slots=args.slots,inputs=len(r),
                      runtime=max(x["finished"] for x in r),decided_in_hour=sum(x["finished"]<=3600 for x in r),
                      outcome_counts=dict(Counter(x["outcome"] for x in r)),fixture_sha256=hashlib.sha256(args.fixture.read_bytes()).hexdigest())
