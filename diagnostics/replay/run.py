@@ -15,7 +15,9 @@ import sys
 import tempfile
 import threading
 import time
-from collections import Counter, defaultdict
+from collections import Counter
+
+TERMINAL = frozenset({"merged","not_shorter","duplicate","lint_rejected","check_rejected","invalid_diff"})
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
@@ -50,7 +52,8 @@ def hydrate(source, fixture, scratch):
     mirror = scratch / "mirror.git"
     command([REAL_GIT, "init", "-q", "--bare", mirror])
     objects = git(source, "rev-parse", "--path-format=absolute", "--git-path", "objects").decode().strip()
-    if git(source, "rev-parse", "--is-shallow-repository").strip() == b"false":
+    full = git(source, "rev-parse", "--is-shallow-repository").strip() == b"false"
+    if full:
         (mirror / "objects/info/alternates").write_text(objects + "\n")
     heads = sorted({e["head"] for e in fixture["events"]})
     pinned = set(heads + [fixture["base"]])
@@ -62,9 +65,11 @@ def hydrate(source, fixture, scratch):
     print("Fetching", len(absent), "pinned commits", flush=True)
     for i in range(0, len(absent), 80):
         refs = [f"{h}:refs/replay/pins/{h}" for h in absent[i:i+80]]
-        git(mirror, "fetch", "--quiet", "--no-tags", "--no-auto-maintenance",
-            "--depth=1", UPSTREAM, *refs)
-    (mirror / "shallow").write_text("".join(h + "\n" for h in sorted(pinned)))
+        depth = [] if full else ["--depth=1"]
+        git(mirror, "fetch", "--quiet", "--no-tags", "--no-auto-maintenance", *depth, UPSTREAM, *refs)
+        print(f"Fetched {min(i+80,len(absent))}/{len(absent)} submitted commits",flush=True)
+    if not full:
+        (mirror / "shallow").write_text("".join(h + "\n" for h in sorted(pinned)))
     git(mirror, "update-ref", "refs/heads/main", fixture["base"])
     git(mirror, "symbolic-ref", "HEAD", "refs/heads/main")
     git(mirror, "config", "receive.shallowUpdate", "true")
@@ -76,7 +81,8 @@ def checkout(mirror, target, base, paths):
     command([REAL_GIT, "init", "-q", target])
     repo = target / ".git"
     (repo / "objects/info/alternates").write_text(str(mirror / "objects") + "\n")
-    shutil.copyfile(mirror / "shallow", repo / "shallow")
+    if (mirror / "shallow").exists():
+        shutil.copyfile(mirror / "shallow", repo / "shallow")
     git(target, "remote", "add", "origin", mirror.as_uri())
     git(target, "config", "gc.auto", "0")
     git(target, "checkout", "-q", base, "--", *paths)
@@ -151,6 +157,7 @@ class Replay:
                 return dict(row,outcome="stale")
         tip=git(self.mirror,"rev-parse","refs/heads/main",env=self.env).decode().strip()
         git(base,"checkout","-q",tip,"--","statements","reductions","data",env=self.env)
+        row["lint_tip"] = tip
         path=base/e["path"];path.parent.mkdir(exist_ok=True)
         path.write_bytes(git(self.mirror,"cat-file","blob",e["blob"],env=self.env))
         if e["mode"] == "replace":
@@ -313,8 +320,13 @@ def main():
         if len(r) != len(fixture["events"]):
             raise ValueError("missing replay results")
         summary=dict(final_tree=replay.final_tree,variant=args.variant,slots=args.slots,inputs=len(r),
-                     runtime=max(x["finished"] for x in r),decided_in_hour=sum(x["finished"]<=3600 for x in r),
+                     runner_image=os.getenv("ImageOS"),image_version=os.getenv("ImageVersion"),cpus=len(os.sched_getaffinity(0)),
+                     lint_source=git(mirror,"rev-parse",fixture["base"]+":tools/lint.py").decode().strip(),
+                     writer_source=git(mirror,"rev-parse",fixture["base"]+":tools/git_merge.sh").decode().strip(),
+                     runtime=max(x["finished"] for x in r),decided_in_hour=sum(x["finished"]<=3600 and x["outcome"] in TERMINAL for x in r),
                      outcome_counts=dict(Counter(x["outcome"] for x in r)),fixture_sha256=hashlib.sha256(args.fixture.read_bytes()).hexdigest())
+        if args.smoke and (summary["outcome_counts"].get("merged",0) < 1 or not any(x.get("writer_group") for x in r)):
+            raise ValueError("smoke run did not exercise a successful local group push")
         print(json.dumps(summary),flush=True)
         (args.output/"summary.json").write_text(json.dumps(summary,indent=2)+"\n")
 

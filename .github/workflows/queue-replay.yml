@@ -27,3 +27,27 @@ jobs:
           name: smoke-${{ matrix.variant }}
           path: output
           if-no-files-found: error
+
+  hour:
+    needs: smoke
+    if: github.repository == 'grp06/open-math-agents'
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [reference, compact]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Read the benchmark branch history for shared Git objects
+        run: git fetch --unshallow --no-tags --no-recurse-submodules https://github.com/grp06/open-math-agents.git "$GITHUB_SHA"
+      - name: Replay the frozen hour with 32 slots and drain its remaining heads
+        run: python3 -B diagnostics/replay/run.py diagnostics/replay/hour.json.gz "${{ matrix.variant }}" output
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hour-${{ matrix.variant }}
+          path: output
+          if-no-files-found: error
