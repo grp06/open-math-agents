@@ -1,0 +1,29 @@
+name: Historical merger replay
+on:
+  push:
+    branches: [benchmark/queue-replay]
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    if: github.repository == 'grp06/open-math-agents'
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [reference, compact]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Exercise the original linter and local group push
+        run: python3 -B diagnostics/replay/run.py diagnostics/replay/smoke.json.gz "${{ matrix.variant }}" output --slots 4 --smoke
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke-${{ matrix.variant }}
+          path: output
+          if-no-files-found: error

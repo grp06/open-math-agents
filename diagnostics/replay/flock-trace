@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Measure the actual lock operation on the writer's inherited file descriptor.
+start=$(date +%s.%N)
+/usr/bin/flock "$@"
+rc=$?
+printf '%s\t%s\t%s\t%s\t%s\n' "$start" "$(date +%s.%N)" "${1}" "${!#}" "$rc" >> "$REPLAY_LOCK_TRACE"
+exit "$rc"
