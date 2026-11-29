@@ -29,10 +29,13 @@ can_admit_review_slot() {
   if [[ -s "$ROOT/slots_cap" ]]; then read -r cap < "$ROOT/slots_cap" || return 1; fi
   [[ "$cap" =~ ^[1-9][0-9]*$ ]] && (( RUNNING_REVIEWS < cap && RUNNING_REVIEWS < TARGET_SLOTS )) || return 1
   if (( slot <= SLOTS && RUNNING_REVIEWS < SLOTS )); then return 0; fi
+  # Additional concurrency can change the first solver on competing files.
+  # The same-path ordering trial must cover each additional admission.
+  [[ ${OMA_ORDER_MODE:-off} = use ]] || return 1
   # A stopped poller cannot leave extra slots enabled on an old budget sample.
   [[ -s "$ROOT/extra_slots_until" ]] && read -r grant < "$ROOT/extra_slots_until" || return 1
   now=${EPOCHSECONDS:-$(date -u +%s)}
-  [[ "$grant" =~ ^[1-9][0-9]{9}$ ]] && (( now < grant && now < TRIAL_END ))
+  [[ "$grant" =~ ^[1-9][0-9]{9}$ ]] && (( now < grant && now < TRIAL_END && now < ORDER_END ))
 }
 
 # Allocate at most one new checkout per pass. A long series of full copies in

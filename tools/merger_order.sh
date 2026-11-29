@@ -28,13 +28,13 @@ review_order_mode() {
   # A timed trial stops admitting accelerated work on expiry. Older workers keep
   # their settings through completion. Missing or malformed instructions turn it off.
   local mode="" expiry="" rest=""
-  OMA_ORDER_MODE=off
+  OMA_ORDER_MODE=off; ORDER_END=0
   [ -n "$ORDER_DIR" ] && [[ ${ORDER_BROKEN:-0} != 1 ]] && [ -r "$ROOT/base/.github/merger-review-order" ] || return 0
   read -r mode expiry rest < "$ROOT/base/.github/merger-review-order" || return 0
   [[ -z "$rest" ]] || return 0
   if [[ "$mode" = observe && -z "$expiry" ]]; then OMA_ORDER_MODE=observe; fi
   if [[ "$mode" = use && "$expiry" =~ ^[1-9][0-9]{9}$ ]] && (( NOW < expiry )); then
-    OMA_ORDER_MODE=use
+    OMA_ORDER_MODE=use; ORDER_END=$expiry
     # An already running classic worker has no lease. Admit new work in
     # observation mode until every such worker finishes, without draining the queue.
     local slot

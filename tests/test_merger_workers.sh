@@ -48,6 +48,10 @@ review_worker_target "$NOW"; RUNNING_REVIEWS=2
 echo "$(( NOW - 1 ))" > extra_slots_until
 if can_admit_review_slot 3; then exit 1; fi
 echo "$expiry" > extra_slots_until
+if can_admit_review_slot 3; then exit 1; fi
+OMA_ORDER_MODE=use; ORDER_END=$(( NOW - 1 ))
+if can_admit_review_slot 3; then exit 1; fi
+ORDER_END=$expiry; can_admit_review_slot 3
 NEW_CHECKOUT=0
 df() { printf 'heading\nvolume 1 2 %s 4 /\n' "$FREE"; }
 FREE=3100
@@ -58,7 +62,9 @@ unset -f df
 
 # Run the actual dispatch loop with ordinary workers held open on a local signal.
 declare -A SPID=() SLOT_TICKET=() SLOT_HEADS=() SLOT_ROW=() SLOT_FAST=()
-ORDER_DIR=""; ORDER_ROWS="$ROOT/review-rows"; ORDER_BROKEN=0; LAST_ORDER_RETRY=$NOW
+ORDER_DIR="$ROOT/order"; mkdir -p "$ORDER_DIR"
+echo "use $expiry" > "$ROOT/base/.github/merger-review-order"
+ORDER_SEQ=0; ORDER_ROWS="$ROOT/review-rows"; ORDER_BROKEN=0; LAST_ORDER_RETRY=$NOW
 QI=0; LAST_QSAVE=$NOW; START=0; QL=()
 for (( n=1; n<=25; n++ )); do
   printf -v row '%s\t%040d\t1\turl\t2026-01-01T00:00:00Z\tsuccess\tcheck-proof #%s\t' "$n" "$n" "$n"
