@@ -1,0 +1,873 @@
+{
+  "seed": "90050009e2f8d1a97e926ac6ac9d9eea5ca1d53a",
+  "groups": [
+    {
+      "before": "90050009e2f8d1a97e926ac6ac9d9eea5ca1d53a",
+      "after": "ab859da9863824d19183d501905046061f48ed5f",
+      "members": [
+        {
+          "pr": 60604,
+          "head": "2feab278a1a315668a5e8f053a0b096371a25654",
+          "path": "proofs/oeis-a088538.lean",
+          "blob": "47259de40a7a0aebe5ca54b676625d0fe302dc59",
+          "mode": "replace",
+          "tree": "6e5758cc3c7f250b61de5b2cf61cc83c78149a6e",
+          "commit_object": "dHJlZSA2ZTU3NThjYzNjN2YyNTBiNjFkZTViMmNmNjFjYzgzYzc4MTQ5YTZlCnBhcmVudCA5MDA1MDAwOWUyZjhkMWE5N2U5MjZhYzZhYzlkOWVlYTVjYTFkNTNhCnBhcmVudCAyZmVhYjI3OGExYTMxNTY2OGE1ZThmMDUzYTBiMDk2MzcxYTI1NjU0CmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzM2MiArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzMzNjIgKzAwMDAKCm9laXMtYTA4ODUzOCAoc2hvcnRlciBwcm9vZikgKCM2MDYwNCk=",
+          "oid": "35dd81a6235faee7c0074c5782fe45ba14c2ed94"
+        },
+        {
+          "pr": 60599,
+          "head": "dc0cfd02c6c17b49943f5147f2366e33684a57d0",
+          "path": "proofs/Erdos1052.erdos_1052.R2.H2.R1.H3.R2.H2.R3.H1.lean",
+          "blob": "1fd9fcdb4cf0d888fce0693c36d532d4fb7a330e",
+          "mode": "new",
+          "tree": "31517f79eb8d993c94003ac77fa2cef7b92783b0",
+          "commit_object": "dHJlZSAzMTUxN2Y3OWViOGQ5OTNjOTQwMDNhYzc3ZmEyY2VmN2I5Mjc4M2IwCnBhcmVudCAzNWRkODFhNjIzNWZhZWU3YzAwNzRjNTc4MmZlNDViYTE0YzJlZDk0CnBhcmVudCBkYzBjZmQwMmM2YzE3YjQ5OTQzZjUxNDdmMjM2NmUzMzY4NGE1N2QwCmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzM2MiArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzMzNjIgKzAwMDAKCkVyZG9zMTA1Mi5lcmRvc18xMDUyLlIyLkgyLlIxLkgzLlIyLkgyLlIzLkgxICgjNjA1OTkp",
+          "oid": "4e35fc6d58cbcbd6fc1359b4b1206b07f95fdd58"
+        },
+        {
+          "pr": 60606,
+          "head": "1dab060db788786486ddd1f7806d3afe056970c5",
+          "path": "statements/oeis-a357061.lean",
+          "blob": "6e9d4c22e640ce46ea9ca30db8111829ef289ec5",
+          "mode": "new",
+          "tree": "03dd13b00dedb322949b4c78b37f41c3226c5d8c",
+          "commit_object": "dHJlZSAwM2RkMTNiMDBkZWRiMzIyOTQ5YjRjNzhiMzdmNDFjMzIyNmM1ZDhjCnBhcmVudCA0ZTM1ZmM2ZDU4Y2JjYmQ2ZmMxMzU5YjRiMTIwNmIwN2Y5NWZkZDU4CnBhcmVudCAxZGFiMDYwZGI3ODg3ODY0ODZkZGQxZjc4MDZkM2FmZTA1Njk3MGM1CmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzM2MiArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzMzNjIgKzAwMDAKCm9laXMtYTM1NzA2MSAoIzYwNjA2KQ==",
+          "oid": "2a6aff511e5f081f86e08f9066bb12688df407e7"
+        },
+        {
+          "pr": 60591,
+          "head": "b40906e1b8522eaf01444e3a9659047ef6528434",
+          "path": "reductions/Erdos396.erdos_396.R1.H2.R3.H2.R2.H2.R2.H3.R1.lean",
+          "blob": "f4e8bd668110b12c8a033652ed3dbf2386fe2a89",
+          "mode": "new",
+          "tree": "4b113083b24d1a3d740c8bed1d6c10fd9273b21d",
+          "commit_object": "dHJlZSA0YjExMzA4M2IyNGQxYTNkNzQwYzhiZWQxZDZjMTBmZDkyNzNiMjFkCnBhcmVudCAyYTZhZmY1MTFlNWYwODFmODZlMDhmOTA2NmJiMTI2ODhkZjQwN2U3CnBhcmVudCBiNDA5MDZlMWI4NTIyZWFmMDE0NDRlM2E5NjU5MDQ3ZWY2NTI4NDM0CmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzM2MiArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzMzNjIgKzAwMDAKCkVyZG9zMzk2LmVyZG9zXzM5Ni5SMS5IMi5SMy5IMi5SMi5IMi5SMi5IMy5SMSAoIzYwNTkxKQ==",
+          "oid": "2432c27535314e99c5b204740c093d5c2052cd03"
+        },
+        {
+          "pr": 60603,
+          "head": "6391c5e46ca085d105521633beedb0e39ef1a927",
+          "path": "reductions/Erdos396.erdos_396.R1.H2.R3.H2.R2.H2.R3.H3.R1.lean",
+          "blob": "92fba2d2cb7c90a0d727023d71e0c08787dde893",
+          "mode": "new",
+          "tree": "2326890975a2070bf2cd7c8d4fa7274af6fa7424",
+          "commit_object": "dHJlZSAyMzI2ODkwOTc1YTIwNzBiZjJjZDdjOGQ0ZmE3Mjc0YWY2ZmE3NDI0CnBhcmVudCAyNDMyYzI3NTM1MzE0ZTk5YzViMjA0NzQwYzA5M2Q1YzIwNTJjZDAzCnBhcmVudCA2MzkxYzVlNDZjYTA4NWQxMDU1MjE2MzNiZWVkYjBlMzllZjFhOTI3CmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzM2MiArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzMzNjIgKzAwMDAKCkVyZG9zMzk2LmVyZG9zXzM5Ni5SMS5IMi5SMy5IMi5SMi5IMi5SMy5IMy5SMSAoIzYwNjAzKQ==",
+          "oid": "2008eaf41dba5505f0b6eb55ff7259b69339d282"
+        },
+        {
+          "pr": 60602,
+          "head": "b57ed25a675a91ac58c35617f79c790cdef9a3ef",
+          "path": "reductions/Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H3.R1.H1.R1.H1.R1.H2.R1.H2.R2.lean",
+          "blob": "a3cbcb2dee7ae69f4a406c141a5c616af15f150c",
+          "mode": "new",
+          "tree": "0a8126c1ed864a1b05b9f043b7ca00d0d66a2e8a",
+          "commit_object": "dHJlZSAwYTgxMjZjMWVkODY0YTFiMDViOWYwNDNiN2NhMDBkMGQ2NmEyZThhCnBhcmVudCAyMDA4ZWFmNDFkYmE1NTA1ZjBiNmViNTVmZjcyNTliNjkzMzlkMjgyCnBhcmVudCBiNTdlZDI1YTY3NWE5MWFjNThjMzU2MTdmNzljNzkwY2RlZjlhM2VmCmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzM2MiArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzMzNjIgKzAwMDAKCkVyZG9zMTA1Mi5lcmRvc18xMDUyLlIxLkgyLlIxLkgxLlIxLkgxLlIxLkgzLlIxLkgxLlIxLkgxLlIxLkgyLlIxLkgyLlIyICgjNjA2MDIp",
+          "oid": "ab859da9863824d19183d501905046061f48ed5f"
+        }
+      ]
+    },
+    {
+      "before": "ab859da9863824d19183d501905046061f48ed5f",
+      "after": "bb35681be8168079414fb885dcfd92d185a978dd",
+      "members": [
+        {
+          "pr": 25475,
+          "head": "da4fb3a26b4c38d32c2e0119cbce027dec98a6fb",
+          "path": "proofs/oeis-a045576.lean",
+          "blob": "25b6074ea755eba198a8fd1b552f4178f299697f",
+          "mode": "new",
+          "tree": "0d3f3955a0318bbdd4bfb2204730d1864f392284",
+          "commit_object": "dHJlZSAwZDNmMzk1NWEwMzE4YmJkZDRiZmIyMjA0NzMwZDE4NjRmMzkyMjg0CnBhcmVudCBhYjg1OWRhOTg2MzgyNGQxOTE4M2Q1MDE5MDUwNDYwNjFmNDhlZDVmCnBhcmVudCBkYTRmYjNhMjZiNGMzOGQzMmMyZTAxMTljYmNlMDI3ZGVjOThhNmZiCmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzM3MSArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzMzNzEgKzAwMDAKCm9laXMtYTA0NTU3NiAoIzI1NDc1KQ==",
+          "oid": "3b72696f96be3547ca7b74e83902d98dce65dfba"
+        },
+        {
+          "pr": 60607,
+          "head": "c1a3321cf6acfc47d32d963c14a757d673964a37",
+          "path": "statements/oeis-a143225.lean",
+          "blob": "37849c4ae4c3fa728db3a11371b8f5752672022c",
+          "mode": "new",
+          "tree": "6a4776d06b19c6fe56676537829ab02abf36bdeb",
+          "commit_object": "dHJlZSA2YTQ3NzZkMDZiMTljNmZlNTY2NzY1Mzc4MjlhYjAyYWJmMzZiZGViCnBhcmVudCAzYjcyNjk2Zjk2YmUzNTQ3Y2E3Yjc0ZTgzOTAyZDk4ZGNlNjVkZmJhCnBhcmVudCBjMWEzMzIxY2Y2YWNmYzQ3ZDMyZDk2M2MxNGE3NTdkNjczOTY0YTM3CmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzM3MSArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzMzNzEgKzAwMDAKCm9laXMtYTE0MzIyNSAoIzYwNjA3KQ==",
+          "oid": "f40e096bc900ef17b714a6c1ba9668b6b01e52ef"
+        },
+        {
+          "pr": 60612,
+          "head": "c223db574a3e01c71fc555f20fb8fb1844fa5f94",
+          "path": "proofs/Erdos827.erdos_827.variants.n_five_le.R1.H3.R3.H2.R1.H1.lean",
+          "blob": "a11567dc97122b350c2e9cedd5720766da18d8a8",
+          "mode": "new",
+          "tree": "52d7fe99c293dcd17f6816d649741717d63d9dc3",
+          "commit_object": "dHJlZSA1MmQ3ZmU5OWMyOTNkY2QxN2Y2ODE2ZDY0OTc0MTcxN2Q2M2Q5ZGMzCnBhcmVudCBmNDBlMDk2YmM5MDBlZjE3YjcxNGE2YzFiYTk2NjhiNmIwMWU1MmVmCnBhcmVudCBjMjIzZGI1NzRhM2UwMWM3MWZjNTU1ZjIwZmI4ZmIxODQ0ZmE1Zjk0CmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzM3MSArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzMzNzEgKzAwMDAKCkVyZG9zODI3LmVyZG9zXzgyNy52YXJpYW50cy5uX2ZpdmVfbGUuUjEuSDMuUjMuSDIuUjEuSDEgKCM2MDYxMik=",
+          "oid": "3609d601bd6a02c5434d28950bd255a8082241b6"
+        },
+        {
+          "pr": 60628,
+          "head": "8f4d3636ff301cef3738e14709e35ff316e083a5",
+          "path": "statements/oeis-a143226.lean",
+          "blob": "ffbef40629d521a64afb6517e283aabc1507a9fc",
+          "mode": "new",
+          "tree": "2674369cb3f754a778c190e2490fed4bbb067137",
+          "commit_object": "dHJlZSAyNjc0MzY5Y2IzZjc1NGE3NzhjMTkwZTI0OTBmZWQ0YmJiMDY3MTM3CnBhcmVudCAzNjA5ZDYwMWJkNmEwMmM1NDM0ZDI4OTUwYmQyNTVhODA4MjI0MWI2CnBhcmVudCA4ZjRkMzYzNmZmMzAxY2VmMzczOGUxNDcwOWUzNWZmMzE2ZTA4M2E1CmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzM3MSArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzMzNzEgKzAwMDAKCm9laXMtYTE0MzIyNiAoIzYwNjI4KQ==",
+          "oid": "ed9775542ec1c3f0065ae8ac0af8d47906249d53"
+        },
+        {
+          "pr": 60620,
+          "head": "f658848553f636f40065322b1f32b5ab1169d7fa",
+          "path": "statements/mo-40121.lean",
+          "blob": "ab90a3a5473f88fb49d65dd7e6a06c6adfac0290",
+          "mode": "new",
+          "tree": "ce440b20e567aa14c408406b6ad39b994110f25c",
+          "commit_object": "dHJlZSBjZTQ0MGIyMGU1NjdhYTE0YzQwODQwNmI2YWQzOWI5OTQxMTBmMjVjCnBhcmVudCBlZDk3NzU1NDJlYzFjM2YwMDY1YWU4YWMwYWY4ZDQ3OTA2MjQ5ZDUzCnBhcmVudCBmNjU4ODQ4NTUzZjYzNmY0MDA2NTMyMmIxZjMyYjVhYjExNjlkN2ZhCmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzM3MSArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzMzNzEgKzAwMDAKCm1vLTQwMTIxICgjNjA2MjAp",
+          "oid": "ffe3d1899079214d4bbe370beb71024c4f9e4a56"
+        },
+        {
+          "pr": 60610,
+          "head": "a118020ce443a31f0bc9325373ec4256d16fc399",
+          "path": "statements/mo-163111.lean",
+          "blob": "4ffb780451b8348b66938f894134520ddf60050e",
+          "mode": "new",
+          "tree": "27e98734d2906359a891ae29aaf7001c6ac97500",
+          "commit_object": "dHJlZSAyN2U5ODczNGQyOTA2MzU5YTg5MWFlMjlhYWY3MDAxYzZhYzk3NTAwCnBhcmVudCBmZmUzZDE4OTkwNzkyMTRkNGJiZTM3MGJlYjcxMDI0YzRmOWU0YTU2CnBhcmVudCBhMTE4MDIwY2U0NDNhMzFmMGJjOTMyNTM3M2VjNDI1NmQxNmZjMzk5CmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzM3MSArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzMzNzEgKzAwMDAKCm1vLTE2MzExMSAoIzYwNjEwKQ==",
+          "oid": "785898edb967236460ed4d0aece94c61f46f97ab"
+        },
+        {
+          "pr": 60621,
+          "head": "6c1fec230dfd1adc50ac3f3fbcf364d5c9234694",
+          "path": "reductions/Constant14.c14_upper_bound_improved.R1.lean",
+          "blob": "ef474f35b6229c52cafc1f9f81263815ec2ecfd3",
+          "mode": "new",
+          "tree": "dcca7bfd4599313c5d0603edea7a35267d476efc",
+          "commit_object": "dHJlZSBkY2NhN2JmZDQ1OTkzMTNjNWQwNjAzZWRlYTdhMzUyNjdkNDc2ZWZjCnBhcmVudCA3ODU4OThlZGI5NjcyMzY0NjBlZDRkMGFlY2U5NGM2MWY0NmY5N2FiCnBhcmVudCA2YzFmZWMyMzBkZmQxYWRjNTBhYzNmM2ZiY2YzNjRkNWM5MjM0Njk0CmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzM3MSArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzMzNzEgKzAwMDAKCkNvbnN0YW50MTQuYzE0X3VwcGVyX2JvdW5kX2ltcHJvdmVkLlIxICgjNjA2MjEp",
+          "oid": "d09920af631d500bdadac410bf4df4364e116c40"
+        },
+        {
+          "pr": 60623,
+          "head": "9bc4a2163d32e6e7934fa057708cdc3d5a39f474",
+          "path": "statements/mo-280200.lean",
+          "blob": "f04aa189a81c99b4325a27e534964e5e092a4443",
+          "mode": "new",
+          "tree": "9ea34269d3d975e7ff64372c6282e87cafbc7617",
+          "commit_object": "dHJlZSA5ZWEzNDI2OWQzZDk3NWU3ZmY2NDM3MmM2MjgyZTg3Y2FmYmM3NjE3CnBhcmVudCBkMDk5MjBhZjYzMWQ1MDBiZGFkYWM0MTBiZjRkZjQzNjRlMTE2YzQwCnBhcmVudCA5YmM0YTIxNjNkMzJlNmU3OTM0ZmEwNTc3MDhjZGMzZDVhMzlmNDc0CmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzM3MSArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzMzNzEgKzAwMDAKCm1vLTI4MDIwMCAoIzYwNjIzKQ==",
+          "oid": "fba00bcb64b7c462bd0c059bfe4755bb4828542d"
+        },
+        {
+          "pr": 60624,
+          "head": "177f8c9208b3b05d5844f2c74dfddda931b73a34",
+          "path": "proofs/oeis-a093348.lean",
+          "blob": "0166c1787cbc30f538b2613f1eb7f20096e6a578",
+          "mode": "replace",
+          "tree": "27cd4821ffb72b966533cdfcc96777ce11ab5895",
+          "commit_object": "dHJlZSAyN2NkNDgyMWZmYjcyYjk2NjUzM2NkZmNjOTY3NzdjZTExYWI1ODk1CnBhcmVudCBmYmEwMGJjYjY0YjdjNDYyYmQwYzA1OWJmZTQ3NTViYjQ4Mjg1NDJkCnBhcmVudCAxNzdmOGM5MjA4YjNiMDVkNTg0NGYyYzc0ZGZkZGRhOTMxYjczYTM0CmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzM3MSArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzMzNzEgKzAwMDAKCm9laXMtYTA5MzM0OCAoc2hvcnRlciBwcm9vZikgKCM2MDYyNCk=",
+          "oid": "badeda799a2a7e1f4ac7fd4f1df665b7d1c763e0"
+        },
+        {
+          "pr": 60627,
+          "head": "98ca28a435c490866801ac59eb536a7b401cc908",
+          "path": "statements/oeis-a138350.lean",
+          "blob": "45da2e11a1ed90bb65ac5bb4f013c7975878ef55",
+          "mode": "new",
+          "tree": "55cdd36b5f519ee4e55372b4f5f649b905f2d2a8",
+          "commit_object": "dHJlZSA1NWNkZDM2YjVmNTE5ZWU0ZTU1MzcyYjRmNWY2NDliOTA1ZjJkMmE4CnBhcmVudCBiYWRlZGE3OTlhMmE3ZTFmNGFjN2ZkNGYxZGY2NjViN2QxYzc2M2UwCnBhcmVudCA5OGNhMjhhNDM1YzQ5MDg2NjgwMWFjNTllYjUzNmE3YjQwMWNjOTA4CmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzM3MSArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzMzNzEgKzAwMDAKCm9laXMtYTEzODM1MCAoIzYwNjI3KQ==",
+          "oid": "d37dcc7fed8fc35ab0104371c4899f6b27a62b18"
+        },
+        {
+          "pr": 60632,
+          "head": "168466e53e09d11754f5eff91c3eb1d61dbc2790",
+          "path": "proofs/oeis-a086853.lean",
+          "blob": "84bd671be2ae246ed6be65b999910d9142d5d0be",
+          "mode": "new",
+          "tree": "d6bb7e4cf893d2961ad1d6eb141b7de7f13309b5",
+          "commit_object": "dHJlZSBkNmJiN2U0Y2Y4OTNkMjk2MWFkMWQ2ZWIxNDFiN2RlN2YxMzMwOWI1CnBhcmVudCBkMzdkY2M3ZmVkOGZjMzVhYjAxMDQzNzFjNDg5OWY2YjI3YTYyYjE4CnBhcmVudCAxNjg0NjZlNTNlMDlkMTE3NTRmNWVmZjkxYzNlYjFkNjFkYmMyNzkwCmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzM3MSArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzMzNzEgKzAwMDAKCm9laXMtYTA4Njg1MyAoIzYwNjMyKQ==",
+          "oid": "08110216ed3ea7ae35ea827ec86eba8d4211ce83"
+        },
+        {
+          "pr": 60631,
+          "head": "a6bafb9b8ee385eb85c3d736bb5d3592051f9730",
+          "path": "statements/mo-476604.lean",
+          "blob": "273701924adee519c8eca0a0706804c62fa93324",
+          "mode": "new",
+          "tree": "e43254277b40b4a176a4543eeed237d1a201a1a6",
+          "commit_object": "dHJlZSBlNDMyNTQyNzdiNDBiNGExNzZhNDU0M2VlZWQyMzdkMWEyMDFhMWE2CnBhcmVudCAwODExMDIxNmVkM2VhN2FlMzVlYTgyN2VjODZlYmE4ZDQyMTFjZTgzCnBhcmVudCBhNmJhZmI5YjhlZTM4NWViODVjM2Q3MzZiYjVkMzU5MjA1MWY5NzMwCmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzM3MSArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzMzNzEgKzAwMDAKCm1vLTQ3NjYwNCAoIzYwNjMxKQ==",
+          "oid": "bb35681be8168079414fb885dcfd92d185a978dd"
+        }
+      ]
+    },
+    {
+      "before": "01a99d74b173bca54dca1ab2abfd70fb610987a6",
+      "after": "bb177c064f0886b999737e2210f8200ce68cd9f8",
+      "members": [
+        {
+          "pr": 60656,
+          "head": "20daecef29bd60e3091b166eab02556d2c468ad2",
+          "path": "proofs/Erdos101.erdos_101.R2.H1.R1.H1.R1.H1.R2.H2.R1.H1.lean",
+          "blob": "91566e6962db75b92adb107a5f2c8d0b5958c135",
+          "mode": "new",
+          "tree": "b8dcb9aa70c0744fb111b9783813395e8e270a61",
+          "commit_object": "dHJlZSBiOGRjYjlhYTcwYzA3NDRmYjExMWI5NzgzODEzMzk1ZThlMjcwYTYxCnBhcmVudCAwMWE5OWQ3NGIxNzNiY2E1NGRjYTFhYjJhYmZkNzBmYjYxMDk4N2E2CnBhcmVudCAyMGRhZWNlZjI5YmQ2MGUzMDkxYjE2NmVhYjAyNTU2ZDJjNDY4YWQyCmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzQxMSArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzM0MTEgKzAwMDAKCkVyZG9zMTAxLmVyZG9zXzEwMS5SMi5IMS5SMS5IMS5SMS5IMS5SMi5IMi5SMS5IMSAoIzYwNjU2KQ==",
+          "oid": "caf193a520a55b975cc42046c8054709a8dbc411"
+        },
+        {
+          "pr": 60648,
+          "head": "4c52756afc1c4ea23812ec28e5d6b5ccca922cd9",
+          "path": "proofs/oeis-a330070.lean",
+          "blob": "dfda925e67ca804d568d42061dd3f08606308e96",
+          "mode": "new",
+          "tree": "26ad4b6c6be19875fecc4658ad5d625f8e9292a7",
+          "commit_object": "dHJlZSAyNmFkNGI2YzZiZTE5ODc1ZmVjYzQ2NThhZDVkNjI1ZjhlOTI5MmE3CnBhcmVudCBjYWYxOTNhNTIwYTU1Yjk3NWNjNDIwNDZjODA1NDcwOWE4ZGJjNDExCnBhcmVudCA0YzUyNzU2YWZjMWM0ZWEyMzgxMmVjMjhlNWQ2YjVjY2NhOTIyY2Q5CmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzQxMSArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzM0MTEgKzAwMDAKCm9laXMtYTMzMDA3MCAoIzYwNjQ4KQ==",
+          "oid": "7045ac2298e17f377b12ebb5d2c7bb66ad24e634"
+        },
+        {
+          "pr": 60658,
+          "head": "2c8a3277d2b2eb72875a116524c6532f2e074e89",
+          "path": "proofs/oeis-a347285.lean",
+          "blob": "7f81b96a6d4dba89cde5be2c2fa9d8e24d2d5974",
+          "mode": "replace",
+          "tree": "dc30e89dfb1915676d0594f8ac72c4a7dccfdef0",
+          "commit_object": "dHJlZSBkYzMwZTg5ZGZiMTkxNTY3NmQwNTk0ZjhhYzcyYzRhN2RjY2ZkZWYwCnBhcmVudCA3MDQ1YWMyMjk4ZTE3ZjM3N2IxMmViYjVkMmM3YmI2NmFkMjRlNjM0CnBhcmVudCAyYzhhMzI3N2QyYjJlYjcyODc1YTExNjUyNGM2NTMyZjJlMDc0ZTg5CmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzQxMSArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzM0MTEgKzAwMDAKCm9laXMtYTM0NzI4NSAoIzYwNjU4KQ==",
+          "oid": "d98dd62a7afdef2d34f2741eebdfe82dfe0bc990"
+        },
+        {
+          "pr": 60654,
+          "head": "497a01b8e32c35801309e841c5450a1bc8f193fb",
+          "path": "statements/oeis-a256908.lean",
+          "blob": "388843bf9308bb8fc9981f600b1b1b30e21c2b5a",
+          "mode": "new",
+          "tree": "5ae62e7abf01f759b2400980114cf4e3e4a6d832",
+          "commit_object": "dHJlZSA1YWU2MmU3YWJmMDFmNzU5YjI0MDA5ODAxMTRjZjRlM2U0YTZkODMyCnBhcmVudCBkOThkZDYyYTdhZmRlZjJkMzRmMjc0MWVlYmRmZTgyZGZlMGJjOTkwCnBhcmVudCA0OTdhMDFiOGUzMmMzNTgwMTMwOWU4NDFjNTQ1MGExYmM4ZjE5M2ZiCmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzQxMSArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzM0MTEgKzAwMDAKCm9laXMtYTI1NjkwOCAoIzYwNjU0KQ==",
+          "oid": "8754aec2d5c703df79f73541defe6850ebc209fc"
+        },
+        {
+          "pr": 60653,
+          "head": "7bb00e5c22777a11fe55d5be5334588e7aae4ffb",
+          "path": "proofs/oeis-a250388.lean",
+          "blob": "9f56309ce1857a25443ef1758710050edbc2e6b2",
+          "mode": "replace",
+          "tree": "07568b001faaaad88ebc150572777f36863b855b",
+          "commit_object": "dHJlZSAwNzU2OGIwMDFmYWFhYWQ4OGViYzE1MDU3Mjc3N2YzNjg2M2I4NTViCnBhcmVudCA4NzU0YWVjMmQ1YzcwM2RmNzlmNzM1NDFkZWZlNjg1MGViYzIwOWZjCnBhcmVudCA3YmIwMGU1YzIyNzc3YTExZmU1NWQ1YmU1MzM0NTg4ZTdhYWU0ZmZiCmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzQxMSArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzM0MTEgKzAwMDAKCm9laXMtYTI1MDM4OCAoIzYwNjUzKQ==",
+          "oid": "240116870e78c73194100b1553db1317991ba8c0"
+        },
+        {
+          "pr": 60655,
+          "head": "c64fc690129bb9c605f5120ec15a8691bee30afb",
+          "path": "statements/mo-201889.lean",
+          "blob": "ce9e8ca0d768d3ab1b53495e8d4931ce8d7bad27",
+          "mode": "new",
+          "tree": "78e1ee93b5eab6d81b71a3f5a4f0c7701ddd4908",
+          "commit_object": "dHJlZSA3OGUxZWU5M2I1ZWFiNmQ4MWI3MWEzZjVhNGYwYzc3MDFkZGQ0OTA4CnBhcmVudCAyNDAxMTY4NzBlNzhjNzMxOTQxMDBiMTU1M2RiMTMxNzk5MWJhOGMwCnBhcmVudCBjNjRmYzY5MDEyOWJiOWM2MDVmNTEyMGVjMTVhODY5MWJlZTMwYWZiCmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzQxMSArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzM0MTEgKzAwMDAKCm1vLTIwMTg4OSAoIzYwNjU1KQ==",
+          "oid": "a069d2b8409a14aec939656f92022bbec9a48493"
+        },
+        {
+          "pr": 60662,
+          "head": "963bb2cfd69148dbebeb69206389acceddbfe295",
+          "path": "statements/oeis-a376478.lean",
+          "blob": "c2e78e80816ece26826978f1c12acf66a7745ab4",
+          "mode": "new",
+          "tree": "f6ab94832a5512842badcf30f37066c338524662",
+          "commit_object": "dHJlZSBmNmFiOTQ4MzJhNTUxMjg0MmJhZGNmMzBmMzcwNjZjMzM4NTI0NjYyCnBhcmVudCBhMDY5ZDJiODQwOWExNGFlYzkzOTY1NmY5MjAyMmJiZWM5YTQ4NDkzCnBhcmVudCA5NjNiYjJjZmQ2OTE0OGRiZWJlYjY5MjA2Mzg5YWNjZWRkYmZlMjk1CmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzQxMSArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzM0MTEgKzAwMDAKCm9laXMtYTM3NjQ3OCAoIzYwNjYyKQ==",
+          "oid": "6ef7031b8a68ddb6e72b4d6551168e275ca932e2"
+        },
+        {
+          "pr": 60657,
+          "head": "ed6835bce789a39e46cda04f476b9a358f3576ad",
+          "path": "reductions/Erdos827.erdos_827.variants.n_five_le.R1.H3.R3.H2.R1.H2.R1.lean",
+          "blob": "c3e56cbd1c987fcf7e94daddea78eb94ae4afa1e",
+          "mode": "new",
+          "tree": "42c753ecd80140c51e26f633bf19e2aecd224ba8",
+          "commit_object": "dHJlZSA0MmM3NTNlY2Q4MDE0MGM1MWUyNmY2MzNiZjE5ZTJhZWNkMjI0YmE4CnBhcmVudCA2ZWY3MDMxYjhhNjhkZGI2ZTcyYjRkNjU1MTE2OGUyNzVjYTkzMmUyCnBhcmVudCBlZDY4MzViY2U3ODlhMzllNDZjZGEwNGY0NzZiOWEzNThmMzU3NmFkCmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzQxMSArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzM0MTEgKzAwMDAKCkVyZG9zODI3LmVyZG9zXzgyNy52YXJpYW50cy5uX2ZpdmVfbGUuUjEuSDMuUjMuSDIuUjEuSDIuUjEgKCM2MDY1Nyk=",
+          "oid": "3b59a6cc71910720331c24eebb041ec713314fe5"
+        },
+        {
+          "pr": 60659,
+          "head": "9752b1d1a204320961181c27e8765ea8457113c9",
+          "path": "statements/oeis-a224363.lean",
+          "blob": "931c33b49c0a4ec92757dc03dbc862031e1dd134",
+          "mode": "new",
+          "tree": "f7ca88e9311a0d87cb6bf9bd001ab2b190484190",
+          "commit_object": "dHJlZSBmN2NhODhlOTMxMWEwZDg3Y2I2YmY5YmQwMDFhYjJiMTkwNDg0MTkwCnBhcmVudCAzYjU5YTZjYzcxOTEwNzIwMzMxYzI0ZWViYjA0MWVjNzEzMzE0ZmU1CnBhcmVudCA5NzUyYjFkMWEyMDQzMjA5NjExODFjMjdlODc2NWVhODQ1NzExM2M5CmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzQxMSArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzM0MTEgKzAwMDAKCm9laXMtYTIyNDM2MyAoIzYwNjU5KQ==",
+          "oid": "dbb1d77c5c2059adb1b59ed46d6d7ae706f2bfa8"
+        },
+        {
+          "pr": 60649,
+          "head": "c3fc29f537b0bc8eda84a15f5f83d39b33432ebc",
+          "path": "proofs/mo-450943.lean",
+          "blob": "9141ef449b879d6935c4268decf739af346cc8b3",
+          "mode": "new",
+          "tree": "f1151b5c5c3c9e5eb592f566514a18b1130105b8",
+          "commit_object": "dHJlZSBmMTE1MWI1YzVjM2M5ZTVlYjU5MmY1NjY1MTRhMThiMTEzMDEwNWI4CnBhcmVudCBkYmIxZDc3YzVjMjA1OWFkYjFiNTllZDQ2ZDZkN2FlNzA2ZjJiZmE4CnBhcmVudCBjM2ZjMjlmNTM3YjBiYzhlZGE4NGExNWY1ZjgzZDM5YjMzNDMyZWJjCmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzQxMSArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzM0MTEgKzAwMDAKCm1vLTQ1MDk0MyAoIzYwNjQ5KQ==",
+          "oid": "d44de6f53f2c453414d06ef5e984fcf5770706b9"
+        },
+        {
+          "pr": 60664,
+          "head": "bf3d9a515912ffbad9e6f1e37b93974db1d1606d",
+          "path": "proofs/oeis-a268551.lean",
+          "blob": "cb308b9ca18a7d970f2f77186ebea446edafc032",
+          "mode": "new",
+          "tree": "bae06bb33fbaaff9f639bb4299a667f4847c40f7",
+          "commit_object": "dHJlZSBiYWUwNmJiMzNmYmFhZmY5ZjYzOWJiNDI5OWE2NjdmNDg0N2M0MGY3CnBhcmVudCBkNDRkZTZmNTNmMmM0NTM0MTRkMDZlZjVlOTg0ZmNmNTc3MDcwNmI5CnBhcmVudCBiZjNkOWE1MTU5MTJmZmJhZDllNmYxZTM3YjkzOTc0ZGIxZDE2MDZkCmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzQxMSArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzM0MTEgKzAwMDAKClByb3ZlIG9laXMtYTI2ODU1MSAoIzYwNjY0KQ==",
+          "oid": "56d4ef9001d2cf44bc938efb5fb86c8d0f1906be"
+        },
+        {
+          "pr": 60663,
+          "head": "8a0ef4d056a11eb0b5798b71ae6e0e2372cf55bc",
+          "path": "statements/oeis-a376239.lean",
+          "blob": "a9d2f5b8cb94dda2a05ab2da8c4056e08fe5d8d6",
+          "mode": "new",
+          "tree": "a4aa421ec86870891dbb97108d0b224aac251c09",
+          "commit_object": "dHJlZSBhNGFhNDIxZWM4Njg3MDg5MWRiYjk3MTA4ZDBiMjI0YWFjMjUxYzA5CnBhcmVudCA1NmQ0ZWY5MDAxZDJjZjQ0YmM5MzhlZmI1ZmI4NmM4ZDBmMTkwNmJlCnBhcmVudCA4YTBlZjRkMDU2YTExZWIwYjU3OThiNzFhZTZlMGUyMzcyY2Y1NWJjCmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzQxMSArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzM0MTEgKzAwMDAKCm9laXMtYTM3NjIzOSAoIzYwNjYzKQ==",
+          "oid": "9a3c1dd809f1cd40347bd5bca4264de1e4fdd505"
+        },
+        {
+          "pr": 60647,
+          "head": "932267059949313608950b9a8cdf69feaabad371",
+          "path": "statements/oeis-a342957.lean",
+          "blob": "88c1793c3ba257490e78a802f94d8d09a9775539",
+          "mode": "new",
+          "tree": "0d9630e6a8969a5ec89281e6de7090872bfa565a",
+          "commit_object": "dHJlZSAwZDk2MzBlNmE4OTY5YTVlYzg5MjgxZTZkZTcwOTA4NzJiZmE1NjVhCnBhcmVudCA5YTNjMWRkODA5ZjFjZDQwMzQ3YmQ1YmNhNDI2NGRlMWU0ZmRkNTA1CnBhcmVudCA5MzIyNjcwNTk5NDkzMTM2MDg5NTBiOWE4Y2RmNjlmZWFhYmFkMzcxCmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzQxMSArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzM0MTEgKzAwMDAKCm9laXMtYTM0Mjk1NyAoIzYwNjQ3KQ==",
+          "oid": "dde282eac9b9f139886473d9b663707c652bd785"
+        },
+        {
+          "pr": 60538,
+          "head": "4d670a69781cb29822315b68391d84eafd922387",
+          "path": "proofs/Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H2.R1.H4.R1.H4.R1.H2.R1.H2.R6.H2.lean",
+          "blob": "5d30bd532509c850ee8e63d6a8032f1828a6395f",
+          "mode": "new",
+          "tree": "3d976ced3eced872cd419b5c59c67322fe1ac88e",
+          "commit_object": "dHJlZSAzZDk3NmNlZDNlY2VkODcyY2Q0MTliNWM1OWM2NzMyMmZlMWFjODhlCnBhcmVudCBkZGUyODJlYWM5YjlmMTM5ODg2NDczZDliNjYzNzA3YzY1MmJkNzg1CnBhcmVudCA0ZDY3MGE2OTc4MWNiMjk4MjIzMTViNjgzOTFkODRlYWZkOTIyMzg3CmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzQxMSArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzM0MTEgKzAwMDAKCkVyZG9zMTA1Mi5lcmRvc18xMDUyLlIxLkgyLlIxLkgxLlIxLkgyLlIxLkg0LlIxLkg0LlIxLkgyLlIxLkgyLlI2LkgyICgjNjA1Mzgp",
+          "oid": "5a59ca199b633853ce29630c5392c876e82d9835"
+        },
+        {
+          "pr": 60666,
+          "head": "d1a3574681e72611e06b7f8a872f50a7bc33ea21",
+          "path": "statements/oeis-a025142.lean",
+          "blob": "6dbc29cd911b0008484ad2c060e8a721b7411e7d",
+          "mode": "new",
+          "tree": "ff2552c057a1d9fe5c93dbb9c8790d15c1a8a50b",
+          "commit_object": "dHJlZSBmZjI1NTJjMDU3YTFkOWZlNWM5M2RiYjljODc5MGQxNWMxYThhNTBiCnBhcmVudCA1YTU5Y2ExOTliNjMzODUzY2UyOTYzMGM1MzkyYzg3NmU4MmQ5ODM1CnBhcmVudCBkMWEzNTc0NjgxZTcyNjExZTA2YjdmOGE4NzJmNTBhN2JjMzNlYTIxCmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzQxMSArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzM0MTEgKzAwMDAKCm9laXMtYTAyNTE0MiAoIzYwNjY2KQ==",
+          "oid": "bb177c064f0886b999737e2210f8200ce68cd9f8"
+        }
+      ]
+    },
+    {
+      "before": "bb177c064f0886b999737e2210f8200ce68cd9f8",
+      "after": "4ef8a913fa03b911418e82c040f01d6956d630db",
+      "members": [
+        {
+          "pr": 60669,
+          "head": "0f1652c01eaf26de231321c8d263b00c2d48fcf2",
+          "path": "reductions/oeis-a395056.R1.lean",
+          "blob": "9f9d6a48226dfd872f6d5bf17188e48a3ad94377",
+          "mode": "new",
+          "tree": "f3d6df1c3d9d44cf47bba8e63ee9a029d408cccd",
+          "commit_object": "dHJlZSBmM2Q2ZGYxYzNkOWQ0NGNmNDdiYmE4ZTYzZWU5YTAyOWQ0MDhjY2NkCnBhcmVudCBiYjE3N2MwNjRmMDg4NmI5OTk3MzdlMjIxMGY4MjAwY2U2OGNkOWY4CnBhcmVudCAwZjE2NTJjMDFlYWYyNmRlMjMxMzIxYzhkMjYzYjAwYzJkNDhmY2YyCmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzQzNSArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzM0MzUgKzAwMDAKCm9laXMtYTM5NTA1Ni5SMSAoIzYwNjY5KQ==",
+          "oid": "cfdefa4e57571d47cbe790c885f75fa284f07514"
+        },
+        {
+          "pr": 60673,
+          "head": "8809cff54e760447a25c424a99ce12509a95cba4",
+          "path": "proofs/Erdos142.erdos_142.variants.lower.R2.H1.R1.H2.R4.H1.R1.H1.R1.H2.lean",
+          "blob": "5e88a99b2cc202d1fba45e7eb639be9c2b24ba25",
+          "mode": "new",
+          "tree": "0d40a597f09b54ea717e52f313aa39dfd5f66cb7",
+          "commit_object": "dHJlZSAwZDQwYTU5N2YwOWI1NGVhNzE3ZTUyZjMxM2FhMzlkZmQ1ZjY2Y2I3CnBhcmVudCBjZmRlZmE0ZTU3NTcxZDQ3Y2JlNzkwYzg4NWY3NWZhMjg0ZjA3NTE0CnBhcmVudCA4ODA5Y2ZmNTRlNzYwNDQ3YTI1YzQyNGE5OWNlMTI1MDlhOTVjYmE0CmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzQzNSArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzM0MzUgKzAwMDAKCkVyZG9zMTQyLmVyZG9zXzE0Mi52YXJpYW50cy5sb3dlci5SMi5IMS5SMS5IMi5SNC5IMS5SMS5IMS5SMS5IMiAoIzYwNjczKQ==",
+          "oid": "2e88f03694f25dc0ca62da97e679fc586c1ec5a0"
+        },
+        {
+          "pr": 60671,
+          "head": "e77e998247d4a212dafc4d112f7822236f7ee8f1",
+          "path": "proofs/Erdos101.erdos_101.R1.H1.R1.H1.R1.H2.R2.H1.R2.H1.lean",
+          "blob": "21fb8e68aaf87f207d0d76422e5be3190eb104a5",
+          "mode": "new",
+          "tree": "86495ee1f71332c135405824624e8cfe252687f2",
+          "commit_object": "dHJlZSA4NjQ5NWVlMWY3MTMzMmMxMzU0MDU4MjQ2MjRlOGNmZTI1MjY4N2YyCnBhcmVudCAyZTg4ZjAzNjk0ZjI1ZGMwY2E2MmRhOTdlNjc5ZmM1ODZjMWVjNWEwCnBhcmVudCBlNzdlOTk4MjQ3ZDRhMjEyZGFmYzRkMTEyZjc4MjIyMzZmN2VlOGYxCmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzQzNSArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzM0MzUgKzAwMDAKCkVyZG9zMTAxLmVyZG9zXzEwMS5SMS5IMS5SMS5IMS5SMS5IMi5SMi5IMS5SMi5IMSAoIzYwNjcxKQ==",
+          "oid": "ece4eff8381b8ea141afe3e389b4d91efa013c7d"
+        },
+        {
+          "pr": 60667,
+          "head": "04e0acbce6ef009d5c0da70c5d330cb3cddcf76d",
+          "path": "statements/oeis-a376238.lean",
+          "blob": "55d02b7f2acf694333a123702f818017e6c3eb59",
+          "mode": "new",
+          "tree": "375274bc5e077bf3041ed8850fdb2016e5c559c9",
+          "commit_object": "dHJlZSAzNzUyNzRiYzVlMDc3YmYzMDQxZWQ4ODUwZmRiMjAxNmU1YzU1OWM5CnBhcmVudCBlY2U0ZWZmODM4MWI4ZWExNDFhZmUzZTM4OWI0ZDkxZWZhMDEzYzdkCnBhcmVudCAwNGUwYWNiY2U2ZWYwMDlkNWMwZGE3MGM1ZDMzMGNiM2NkZGNmNzZkCmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzQzNSArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzM0MzUgKzAwMDAKCm9laXMtYTM3NjIzOCAoIzYwNjY3KQ==",
+          "oid": "0978ca921b79295d7ee68b696e9e811023136d91"
+        },
+        {
+          "pr": 59026,
+          "head": "190b8a2c3d43b92b396b63394c0fe43ed2ac4af3",
+          "path": "proofs/Erdos1160.erdos_1160.variants.sum.R2.H2.R1.H3.R1.H2.R1.H2.R1.H1.R1.H1.R1.H1.lean",
+          "blob": "894c1a1af659eb2e7324b51ead2c5ae3041a218d",
+          "mode": "new",
+          "tree": "39502a9940e58c1b84c419885f1ce6d09496590a",
+          "commit_object": "dHJlZSAzOTUwMmE5OTQwZTU4YzFiODRjNDE5ODg1ZjFjZTZkMDk0OTY1OTBhCnBhcmVudCAwOTc4Y2E5MjFiNzkyOTVkN2VlNjhiNjk2ZTllODExMDIzMTM2ZDkxCnBhcmVudCAxOTBiOGEyYzNkNDNiOTJiMzk2YjYzMzk0YzBmZTQzZWQyYWM0YWYzCmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzQzNSArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzM0MzUgKzAwMDAKCkVyZG9zMTE2MC5lcmRvc18xMTYwLnZhcmlhbnRzLnN1bS5SMi5IMi5SMS5IMy5SMS5IMi5SMS5IMi5SMS5IMS5SMS5IMS5SMS5IMSAoIzU5MDI2KQ==",
+          "oid": "2585319c306caafe283ae4ec73d297d06c7cd939"
+        },
+        {
+          "pr": 25497,
+          "head": "ff1cb1e94bf7a3d7453b546e05cac6e89953ef74",
+          "path": "proofs/mo-453534.lean",
+          "blob": "23d45b0d08194d9bd03fd82a538da9b0aad7c7aa",
+          "mode": "new",
+          "tree": "4276f272d03c479d04502c129d1205cd3cdfe4a0",
+          "commit_object": "dHJlZSA0Mjc2ZjI3MmQwM2M0NzlkMDQ1MDJjMTI5ZDEyMDVjZDNjZGZlNGEwCnBhcmVudCAyNTg1MzE5YzMwNmNhYWZlMjgzYWU0ZWM3M2QyOTdkMDZjN2NkOTM5CnBhcmVudCBmZjFjYjFlOTRiZjdhM2Q3NDUzYjU0NmUwNWNhYzZlODk5NTNlZjc0CmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzQzNSArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzM0MzUgKzAwMDAKCm1vLTQ1MzUzNCAoIzI1NDk3KQ==",
+          "oid": "8075148b020c3259ab4cc9277ba945108670a0ca"
+        },
+        {
+          "pr": 60304,
+          "head": "c77b3b8667d22edc266ef60694c18075771a3ff4",
+          "path": "proofs/Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H2.R1.H4.R1.H4.R1.H2.R1.H2.R6.H1.lean",
+          "blob": "d91d3e2f96e1134a3044cb0b751c75e7c3608f7f",
+          "mode": "new",
+          "tree": "eb06cc3c72d82a7121a7dda7918c9e84e5282af6",
+          "commit_object": "dHJlZSBlYjA2Y2MzYzcyZDgyYTcxMjFhN2RkYTc5MThjOWU4NGU1MjgyYWY2CnBhcmVudCA4MDc1MTQ4YjAyMGMzMjU5YWI0Y2M5Mjc3YmE5NDUxMDg2NzBhMGNhCnBhcmVudCBjNzdiM2I4NjY3ZDIyZWRjMjY2ZWY2MDY5NGMxODA3NTc3MWEzZmY0CmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzQzNSArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzM0MzUgKzAwMDAKCkVyZG9zMTA1Mi5lcmRvc18xMDUyLlIxLkgyLlIxLkgxLlIxLkgyLlIxLkg0LlIxLkg0LlIxLkgyLlIxLkgyLlI2LkgxICgjNjAzMDQp",
+          "oid": "4ef8a913fa03b911418e82c040f01d6956d630db"
+        }
+      ]
+    },
+    {
+      "before": "4ef8a913fa03b911418e82c040f01d6956d630db",
+      "after": "972d00f74e836e146a0e526dc14a0a0e57552e91",
+      "members": [
+        {
+          "pr": 60679,
+          "head": "6754f7fff0f03bd448e42eba7695b1e2ae509bda",
+          "path": "statements/mo-333310.lean",
+          "blob": "9dabff3e88dd28eca13161c17c10da3dd654073c",
+          "mode": "new",
+          "tree": "17b8fc86bc42a538e04aca8bf31804ff441a348b",
+          "commit_object": "dHJlZSAxN2I4ZmM4NmJjNDJhNTM4ZTA0YWNhOGJmMzE4MDRmZjQ0MWEzNDhiCnBhcmVudCA0ZWY4YTkxM2ZhMDNiOTExNDE4ZTgyYzA0MGYwMWQ2OTU2ZDYzMGRiCnBhcmVudCA2NzU0ZjdmZmYwZjAzYmQ0NDhlNDJlYmE3Njk1YjFlMmFlNTA5YmRhCmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzQ0MiArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzM0NDIgKzAwMDAKCm1vLTMzMzMxMCAoIzYwNjc5KQ==",
+          "oid": "55070949a6518d692e691e1aa11bcbd5605e62cb"
+        },
+        {
+          "pr": 60676,
+          "head": "9c3bfe02c97f7b9f6beb3593a98962b3c4332410",
+          "path": "proofs/oeis-a227864.R1.H1.lean",
+          "blob": "d0210d35362c5fa5c756e5f119ad2ca50f3db288",
+          "mode": "replace",
+          "tree": "fa18c9b4095f0e551171c5dde9cd30775807ac1c",
+          "commit_object": "dHJlZSBmYTE4YzliNDA5NWYwZTU1MTE3MWM1ZGRlOWNkMzA3NzU4MDdhYzFjCnBhcmVudCA1NTA3MDk0OWE2NTE4ZDY5MmU2OTFlMWFhMTFiY2JkNTYwNWU2MmNiCnBhcmVudCA5YzNiZmUwMmM5N2Y3YjlmNmJlYjM1OTNhOTg5NjJiM2M0MzMyNDEwCmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzQ0MiArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzM0NDIgKzAwMDAKCm9laXMtYTIyNzg2NC5SMS5IMSAoIzYwNjc2KQ==",
+          "oid": "1d7b4e62ad093c76a66f3793883602a376c64b0d"
+        },
+        {
+          "pr": 60681,
+          "head": "6fad29bdfc449e7db2290fae932e4cb1fc2f57bd",
+          "path": "proofs/oeis-a131135.lean",
+          "blob": "241729ef7179a61cdce080004bba527afbbc3225",
+          "mode": "replace",
+          "tree": "fbca89b5b1174c3102833246309ca3378fa03a52",
+          "commit_object": "dHJlZSBmYmNhODliNWIxMTc0YzMxMDI4MzMyNDYzMDljYTMzNzhmYTAzYTUyCnBhcmVudCAxZDdiNGU2MmFkMDkzYzc2YTY2ZjM3OTM4ODM2MDJhMzc2YzY0YjBkCnBhcmVudCA2ZmFkMjliZGZjNDQ5ZTdkYjIyOTBmYWU5MzJlNGNiMWZjMmY1N2JkCmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzQ0MiArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzM0NDIgKzAwMDAKCm9laXMtYTEzMTEzNSAoc2hvcnRlciBwcm9vZikgKCM2MDY4MSk=",
+          "oid": "b1449b92824a01f47ed0318f2a72e0dd44e12b8f"
+        },
+        {
+          "pr": 60691,
+          "head": "15874fe52fc3c9277d4a0e00f88e088b1cc150e7",
+          "path": "statements/mo-325685.lean",
+          "blob": "df7450bedaa7a50dd7c1d891c57c3e9f2aa36a0f",
+          "mode": "new",
+          "tree": "436f6e20a4e0643cc18d9af29a5aaafe2a680b22",
+          "commit_object": "dHJlZSA0MzZmNmUyMGE0ZTA2NDNjYzE4ZDlhZjI5YTVhYWFmZTJhNjgwYjIyCnBhcmVudCBiMTQ0OWI5MjgyNGEwMWY0N2VkMDMxOGYyYTcyZTBkZDQ0ZTEyYjhmCnBhcmVudCAxNTg3NGZlNTJmYzNjOTI3N2Q0YTBlMDBmODhlMDg4YjFjYzE1MGU3CmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzQ0MiArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzM0NDIgKzAwMDAKCm1vLTMyNTY4NSAoIzYwNjkxKQ==",
+          "oid": "8a76bd31170f4a8055ea44ec1d0aa0a37121ac27"
+        },
+        {
+          "pr": 60697,
+          "head": "3d4f99987e82bbba6a15e6a314e234ca6cc02d24",
+          "path": "statements/oeis-a281789.lean",
+          "blob": "a998c1b8f15f6d757e9618a982061ad6bd8cb564",
+          "mode": "new",
+          "tree": "615ba2fe8cceda18f444c751c6a5555d198ace13",
+          "commit_object": "dHJlZSA2MTViYTJmZThjY2VkYTE4ZjQ0NGM3NTFjNmE1NTU1ZDE5OGFjZTEzCnBhcmVudCA4YTc2YmQzMTE3MGY0YTgwNTVlYTQ0ZWMxZDBhYTBhMzcxMjFhYzI3CnBhcmVudCAzZDRmOTk5ODdlODJiYmJhNmExNWU2YTMxNGUyMzRjYTZjYzAyZDI0CmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzQ0MiArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzM0NDIgKzAwMDAKCm9laXMtYTI4MTc4OSAoIzYwNjk3KQ==",
+          "oid": "def9937b630246055b887ddad21a87f442137653"
+        },
+        {
+          "pr": 60682,
+          "head": "721de6cdb9bdd8fb97729c15ae7cd2586b659ac6",
+          "path": "statements/mo-327211.lean",
+          "blob": "87e7ef34e99ec5a5b93f3a74e0929460004c1367",
+          "mode": "new",
+          "tree": "284de6b00b58db39e4b25b2448a27b2b6ad60477",
+          "commit_object": "dHJlZSAyODRkZTZiMDBiNThkYjM5ZTRiMjViMjQ0OGEyN2IyYjZhZDYwNDc3CnBhcmVudCBkZWY5OTM3YjYzMDI0NjA1NWI4ODdkZGFkMjFhODdmNDQyMTM3NjUzCnBhcmVudCA3MjFkZTZjZGI5YmRkOGZiOTc3MjljMTVhZTdjZDI1ODZiNjU5YWM2CmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzQ0MiArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzM0NDIgKzAwMDAKCm1vLTMyNzIxMSAoIzYwNjgyKQ==",
+          "oid": "d6391193e58282cc0a0288f4c474f389ae94cdd8"
+        },
+        {
+          "pr": 60690,
+          "head": "54ed34ea9ed5a969534045880e97a8b7d1b5caa8",
+          "path": "reductions/Erdos1052.erdos_1052.R1.H2.R3.H2.R3.H3.R2.lean",
+          "blob": "e737d3a955d83360e4f6ae19777d3f5791b930d7",
+          "mode": "new",
+          "tree": "00f5035b4adb92832538eba27be00d5c64fd5960",
+          "commit_object": "dHJlZSAwMGY1MDM1YjRhZGI5MjgzMjUzOGViYTI3YmUwMGQ1YzY0ZmQ1OTYwCnBhcmVudCBkNjM5MTE5M2U1ODI4MmNjMGEwMjg4ZjRjNDc0ZjM4OWFlOTRjZGQ4CnBhcmVudCA1NGVkMzRlYTllZDVhOTY5NTM0MDQ1ODgwZTk3YThiN2QxYjVjYWE4CmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzQ0MiArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzM0NDIgKzAwMDAKCkVyZG9zMTA1Mi5lcmRvc18xMDUyLlIxLkgyLlIzLkgyLlIzLkgzLlIyICgjNjA2OTAp",
+          "oid": "ac9e7d78654478874c1fb862839841125ab0c477"
+        },
+        {
+          "pr": 60686,
+          "head": "c6960ed63a1f2d9eb531e616f4386f5acba1b049",
+          "path": "reductions/CollatzConjecture.collatz_conjecture.R3.H1.R2.lean",
+          "blob": "546871a2f61f08d547d7fc9af9040a6c3bec721f",
+          "mode": "new",
+          "tree": "ebc1485bc7edf7a156f4c0b78b124be13d708fb6",
+          "commit_object": "dHJlZSBlYmMxNDg1YmM3ZWRmN2ExNTZmNGMwYjc4YjEyNGJlMTNkNzA4ZmI2CnBhcmVudCBhYzllN2Q3ODY1NDQ3ODg3NGMxZmI4NjI4Mzk4NDExMjVhYjBjNDc3CnBhcmVudCBjNjk2MGVkNjNhMWYyZDllYjUzMWU2MTZmNDM4NmY1YWNiYTFiMDQ5CmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzQ0MiArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzM0NDIgKzAwMDAKCkNvbGxhdHpDb25qZWN0dXJlLmNvbGxhdHpfY29uamVjdHVyZS5SMy5IMS5SMiAoIzYwNjg2KQ==",
+          "oid": "6015520162d0be36600b36ac9e320050ef7e64b3"
+        },
+        {
+          "pr": 60700,
+          "head": "7298158f1344716ad597c10ad01b117e66c62f20",
+          "path": "statements/oeis-a077766.lean",
+          "blob": "558905de378e470033c0ba1e3c528ed9b9aa75af",
+          "mode": "new",
+          "tree": "ad3c96d3bedd7ec050a449d179ea958dd895fd01",
+          "commit_object": "dHJlZSBhZDNjOTZkM2JlZGQ3ZWMwNTBhNDQ5ZDE3OWVhOTU4ZGQ4OTVmZDAxCnBhcmVudCA2MDE1NTIwMTYyZDBiZTM2NjAwYjM2YWM5ZTMyMDA1MGVmN2U2NGIzCnBhcmVudCA3Mjk4MTU4ZjEzNDQ3MTZhZDU5N2MxMGFkMDFiMTE3ZTY2YzYyZjIwCmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzQ0MiArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzM0NDIgKzAwMDAKCm9laXMtYTA3Nzc2NiAoIzYwNzAwKQ==",
+          "oid": "500952713ff431ac5df431ae1255d132da4a5e42"
+        },
+        {
+          "pr": 60698,
+          "head": "69cfcbb7e4fdd2ba5265735ca38993981655664e",
+          "path": "statements/oeis-a377654.lean",
+          "blob": "564e0ef2374d82d4dcdc3d2c3a711ecf166fd4b7",
+          "mode": "new",
+          "tree": "014e3327f4e4fcbeb8eca4816c3c476a84301be1",
+          "commit_object": "dHJlZSAwMTRlMzMyN2Y0ZTRmY2JlYjhlY2E0ODE2YzNjNDc2YTg0MzAxYmUxCnBhcmVudCA1MDA5NTI3MTNmZjQzMWFjNWRmNDMxYWUxMjU1ZDEzMmRhNGE1ZTQyCnBhcmVudCA2OWNmY2JiN2U0ZmRkMmJhNTI2NTczNWNhMzg5OTM5ODE2NTU2NjRlCmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzQ0MiArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzM0NDIgKzAwMDAKCm9laXMtYTM3NzY1NCAoIzYwNjk4KQ==",
+          "oid": "972d00f74e836e146a0e526dc14a0a0e57552e91"
+        }
+      ]
+    },
+    {
+      "before": "972d00f74e836e146a0e526dc14a0a0e57552e91",
+      "after": "9f3e5145dbd95edde5e8ab14eb893889ce0eee8f",
+      "members": [
+        {
+          "pr": 60701,
+          "head": "0244d2d8d203aeea9d30f9f4e79e0606e3d110b4",
+          "path": "statements/oeis-a110456.lean",
+          "blob": "5f80f2aa0b17b8f27371b746da00d13f95cb1f55",
+          "mode": "new",
+          "tree": "fce01c78fdfbb1eadbbb5c336fcb0288d351962d",
+          "commit_object": "dHJlZSBmY2UwMWM3OGZkZmJiMWVhZGJiYjVjMzM2ZmNiMDI4OGQzNTE5NjJkCnBhcmVudCA5NzJkMDBmNzRlODM2ZTE0NmEwZTUyNmRjMTRhMGEwZTU3NTUyZTkxCnBhcmVudCAwMjQ0ZDJkOGQyMDNhZWVhOWQzMGY5ZjRlNzllMDYwNmUzZDExMGI0CmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzQ1NSArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzM0NTUgKzAwMDAKCm9laXMtYTExMDQ1NiAoIzYwNzAxKQ==",
+          "oid": "05bd8f4c011505af0a2262240598616017585b48"
+        },
+        {
+          "pr": 60696,
+          "head": "f7018437f570780a497ae86490e73427bac3bd1c",
+          "path": "statements/oeis-a186253.lean",
+          "blob": "5cfcdd5203317f0b76780cb245e50e00108f73af",
+          "mode": "new",
+          "tree": "4fcab49ba08f591dee62648cc3e8739eca66bf26",
+          "commit_object": "dHJlZSA0ZmNhYjQ5YmEwOGY1OTFkZWU2MjY0OGNjM2U4NzM5ZWNhNjZiZjI2CnBhcmVudCAwNWJkOGY0YzAxMTUwNWFmMGEyMjYyMjQwNTk4NjE2MDE3NTg1YjQ4CnBhcmVudCBmNzAxODQzN2Y1NzA3ODBhNDk3YWU4NjQ5MGU3MzQyN2JhYzNiZDFjCmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzQ1NSArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzM0NTUgKzAwMDAKCm9laXMtYTE4NjI1MyAoIzYwNjk2KQ==",
+          "oid": "eb99c56abba377371162f889cade068e1a2a2e64"
+        },
+        {
+          "pr": 60704,
+          "head": "91f2da4f33ca616bf560688cd65edb9e2ed636e2",
+          "path": "statements/mo-484868.lean",
+          "blob": "c745e636b6bab7212a5bb4c8c921a0486c76e2ff",
+          "mode": "new",
+          "tree": "55245383867284d9824e3472eb12235a7072bb5c",
+          "commit_object": "dHJlZSA1NTI0NTM4Mzg2NzI4NGQ5ODI0ZTM0NzJlYjEyMjM1YTcwNzJiYjVjCnBhcmVudCBlYjk5YzU2YWJiYTM3NzM3MTE2MmY4ODljYWRlMDY4ZTFhMmEyZTY0CnBhcmVudCA5MWYyZGE0ZjMzY2E2MTZiZjU2MDY4OGNkNjVlZGI5ZTJlZDYzNmUyCmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzQ1NSArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzM0NTUgKzAwMDAKClN0YXRlbWVudDogbW8tNDg0ODY4ICgjNjA3MDQp",
+          "oid": "8805f78d8d19a53ffd7349afbfa2728a20de55d7"
+        },
+        {
+          "pr": 60708,
+          "head": "5ec7ad290a8b8060ed1252ab69f12bc03aeb2e10",
+          "path": "statements/mo-417010.lean",
+          "blob": "31c0014e08cfdcc7cd5b93639ace52cf9a8f5c76",
+          "mode": "new",
+          "tree": "3413f63a89e36dd3af81c91843f5707e3c01e86f",
+          "commit_object": "dHJlZSAzNDEzZjYzYTg5ZTM2ZGQzYWY4MWM5MTg0M2Y1NzA3ZTNjMDFlODZmCnBhcmVudCA4ODA1Zjc4ZDhkMTlhNTNmZmQ3MzQ5YWZiZmEyNzI4YTIwZGU1NWQ3CnBhcmVudCA1ZWM3YWQyOTBhOGI4MDYwZWQxMjUyYWI2OWYxMmJjMDNhZWIyZTEwCmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzQ1NSArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzM0NTUgKzAwMDAKCm1vLTQxNzAxMCAoIzYwNzA4KQ==",
+          "oid": "9755dc98d37e710dc7006d817de37554fff9882f"
+        },
+        {
+          "pr": 60711,
+          "head": "8c5cd03b80af0c964e93c7e547ae83897416547f",
+          "path": "proofs/Erdos101.erdos_101.R2.H1.R3.H2.R1.H2.R1.H3.R1.H1.lean",
+          "blob": "6c8a3d24da0956f4b5ec5c858adc991f1183dea1",
+          "mode": "new",
+          "tree": "cd7db431d6a2e02844b097b73e602f16f3c0a273",
+          "commit_object": "dHJlZSBjZDdkYjQzMWQ2YTJlMDI4NDRiMDk3YjczZTYwMmYxNmYzYzBhMjczCnBhcmVudCA5NzU1ZGM5OGQzN2U3MTBkYzcwMDZkODE3ZGUzNzU1NGZmZjk4ODJmCnBhcmVudCA4YzVjZDAzYjgwYWYwYzk2NGU5M2M3ZTU0N2FlODM4OTc0MTY1NDdmCmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzQ1NSArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzM0NTUgKzAwMDAKCkVyZG9zMTAxLmVyZG9zXzEwMS5SMi5IMS5SMy5IMi5SMS5IMi5SMS5IMy5SMS5IMSAoIzYwNzExKQ==",
+          "oid": "7a8f0b9849162b98e868c65cf15a6a222d48f351"
+        },
+        {
+          "pr": 60714,
+          "head": "1c2f817c497d60024ab1a5b8fc3d13657b14d78c",
+          "path": "proofs/oeis-a182129.lean",
+          "blob": "932df15f17a9a54ef7da805d2edf70bfd02e44e5",
+          "mode": "replace",
+          "tree": "22cde5c07d2fefb9973bec901c90623b03a86b49",
+          "commit_object": "dHJlZSAyMmNkZTVjMDdkMmZlZmI5OTczYmVjOTAxYzkwNjIzYjAzYTg2YjQ5CnBhcmVudCA3YThmMGI5ODQ5MTYyYjk4ZTg2OGM2NWNmMTVhNmEyMjJkNDhmMzUxCnBhcmVudCAxYzJmODE3YzQ5N2Q2MDAyNGFiMWE1YjhmYzNkMTM2NTdiMTRkNzhjCmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzQ1NSArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzM0NTUgKzAwMDAKCm9laXMtYTE4MjEyOSAoc2hvcnRlciBwcm9vZikgKCM2MDcxNCk=",
+          "oid": "9821c211e241a7c5554809b4c8ca0ced903e1aaf"
+        },
+        {
+          "pr": 60715,
+          "head": "3fb37aa65dca9555d2d8d437f3b75fcf20c64d66",
+          "path": "statements/mo-302507.lean",
+          "blob": "921b2b33876c3d97a026645596d10c9697bfc3cc",
+          "mode": "new",
+          "tree": "cd263df2d4d0ff3696477cf0773ff7435e045cb2",
+          "commit_object": "dHJlZSBjZDI2M2RmMmQ0ZDBmZjM2OTY0NzdjZjA3NzNmZjc0MzVlMDQ1Y2IyCnBhcmVudCA5ODIxYzIxMWUyNDFhN2M1NTU0ODA5YjRjOGNhMGNlZDkwM2UxYWFmCnBhcmVudCAzZmIzN2FhNjVkY2E5NTU1ZDJkOGQ0MzdmM2I3NWZjZjIwYzY0ZDY2CmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzQ1NSArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzM0NTUgKzAwMDAKCm1vLTMwMjUwNyAoIzYwNzE1KQ==",
+          "oid": "33a0f4e41b3f1c205a7414fd4695b67acf4035f5"
+        },
+        {
+          "pr": 60717,
+          "head": "a4327d705bf74e4c8a21c8e9c43bd67bf948621a",
+          "path": "statements/oeis-a343327.lean",
+          "blob": "57c2cf692cb0408133e108be8c0178e7156525b2",
+          "mode": "new",
+          "tree": "ca439ac7d02f2e41b144f5db033fb98c597c964b",
+          "commit_object": "dHJlZSBjYTQzOWFjN2QwMmYyZTQxYjE0NGY1ZGIwMzNmYjk4YzU5N2M5NjRiCnBhcmVudCAzM2EwZjRlNDFiM2YxYzIwNWE3NDE0ZmQ0Njk1YjY3YWNmNDAzNWY1CnBhcmVudCBhNDMyN2Q3MDViZjc0ZTRjOGEyMWM4ZTljNDNiZDY3YmY5NDg2MjFhCmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzQ1NSArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzM0NTUgKzAwMDAKCm9laXMtYTM0MzMyNyAoIzYwNzE3KQ==",
+          "oid": "33705f2d2da046602fe258f28341a60e14a8dd04"
+        },
+        {
+          "pr": 60716,
+          "head": "3be585176124e1be87acd3cb6a33c2a8d3537341",
+          "path": "proofs/Erdos142.erdos_142.variants.lower.R2.H1.R3.H2.R1.H1.R1.H1.lean",
+          "blob": "b9b5265dc759360eafc2c2dbfc50923fc3c042d3",
+          "mode": "replace",
+          "tree": "6a8aa341567ca4718b28b4374d7e4080b47ceda4",
+          "commit_object": "dHJlZSA2YThhYTM0MTU2N2NhNDcxOGIyOGI0Mzc0ZDdlNDA4MGI0N2NlZGE0CnBhcmVudCAzMzcwNWYyZDJkYTA0NjYwMmZlMjU4ZjI4MzQxYTYwZTE0YThkZDA0CnBhcmVudCAzYmU1ODUxNzYxMjRlMWJlODdhY2QzY2I2YTMzYzJhOGQzNTM3MzQxCmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzQ1NSArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzM0NTUgKzAwMDAKCkVyZG9zMTQyLmVyZG9zXzE0Mi52YXJpYW50cy5sb3dlci5SMi5IMS5SMy5IMi5SMS5IMS5SMS5IMSAoIzYwNzE2KQ==",
+          "oid": "9f3e5145dbd95edde5e8ab14eb893889ce0eee8f"
+        }
+      ]
+    },
+    {
+      "before": "d6051a84a93ac1fa067b379b16605ad5d6994247",
+      "after": "0bd2eb16656da9403c936240b6bc61d51efd2a01",
+      "members": [
+        {
+          "pr": 60724,
+          "head": "b0895759a2320e7e2cf62b40d0bde354545b45d7",
+          "path": "proofs/oeis-a256628.lean",
+          "blob": "f1c7034154a30e3330545f5700ffc4647f01d938",
+          "mode": "new",
+          "tree": "2a676b394b85278b074a6397cace9702630e0a5e",
+          "commit_object": "dHJlZSAyYTY3NmIzOTRiODUyNzhiMDc0YTYzOTdjYWNlOTcwMjYzMGUwYTVlCnBhcmVudCBkNjA1MWE4NGE5M2FjMWZhMDY3YjM3OWIxNjYwNWFkNWQ2OTk0MjQ3CnBhcmVudCBiMDg5NTc1OWEyMzIwZTdlMmNmNjJiNDBkMGJkZTM1NDU0NWI0NWQ3CmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzQ4MSArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzM0ODEgKzAwMDAKCm9laXMtYTI1NjYyOCAoIzYwNzI0KQ==",
+          "oid": "f13b4684afdca8cd2bcb0a93cdf255f11683e06f"
+        },
+        {
+          "pr": 60720,
+          "head": "acd700bfad478731a7377d44b56888d7de5cc53e",
+          "path": "statements/oeis-a077767.lean",
+          "blob": "fe66daf22ca9ab2f1d4df46067e256e65ca90840",
+          "mode": "new",
+          "tree": "7f9928cf7e0f9382a2896f970f227624325d356b",
+          "commit_object": "dHJlZSA3Zjk5MjhjZjdlMGY5MzgyYTI4OTZmOTcwZjIyNzYyNDMyNWQzNTZiCnBhcmVudCBmMTNiNDY4NGFmZGNhOGNkMmJjYjBhOTNjZGYyNTVmMTE2ODNlMDZmCnBhcmVudCBhY2Q3MDBiZmFkNDc4NzMxYTczNzdkNDRiNTY4ODhkN2RlNWNjNTNlCmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzQ4MSArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzM0ODEgKzAwMDAKCm9laXMtYTA3Nzc2NyAoIzYwNzIwKQ==",
+          "oid": "c8b144a0bdf2899af46685d364ba159a01149ba8"
+        },
+        {
+          "pr": 60727,
+          "head": "fc08dad91245e11e5c26823c6c4cb6c3f604a3ba",
+          "path": "statements/mo-290898.lean",
+          "blob": "bc5788ba9b0dfa64e092a03301d97a50936b2479",
+          "mode": "new",
+          "tree": "52f0ceeca9a960f36627218702fbdbd858ca2181",
+          "commit_object": "dHJlZSA1MmYwY2VlY2E5YTk2MGYzNjYyNzIxODcwMmZiZGJkODU4Y2EyMTgxCnBhcmVudCBjOGIxNDRhMGJkZjI4OTlhZjQ2Njg1ZDM2NGJhMTU5YTAxMTQ5YmE4CnBhcmVudCBmYzA4ZGFkOTEyNDVlMTFlNWMyNjgyM2M2YzRjYjZjM2Y2MDRhM2JhCmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzQ4MSArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzM0ODEgKzAwMDAKCm1vLTI5MDg5OCAoIzYwNzI3KQ==",
+          "oid": "8d1fb52cebdd4f2ed98e5e0da368c027eadfc6ed"
+        },
+        {
+          "pr": 60726,
+          "head": "056752fa7791a63549f6d2e9099b348dc5aa3c7a",
+          "path": "proofs/oeis-a267872.lean",
+          "blob": "8127e19257d356a97f381ee93a4c37e3d6f73832",
+          "mode": "replace",
+          "tree": "ef31dcdda06aab4b199180bb84d222ba60990c74",
+          "commit_object": "dHJlZSBlZjMxZGNkZGEwNmFhYjRiMTk5MTgwYmI4NGQyMjJiYTYwOTkwYzc0CnBhcmVudCA4ZDFmYjUyY2ViZGQ0ZjJlZDk4ZTVlMGRhMzY4YzAyN2VhZGZjNmVkCnBhcmVudCAwNTY3NTJmYTc3OTFhNjM1NDlmNmQyZTkwOTliMzQ4ZGM1YWEzYzdhCmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzQ4MSArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzM0ODEgKzAwMDAKCm9laXMtYTI2Nzg3MiAoc2hvcnRlciBwcm9vZikgKCM2MDcyNik=",
+          "oid": "17e22cadcfa3b6cb371fc899400961b4a5bd1e83"
+        },
+        {
+          "pr": 60729,
+          "head": "125cc0ce9e2e0b152e731d12d9df10dac7a34ad4",
+          "path": "proofs/oeis-a251131.lean",
+          "blob": "ea99a73eb7e860009079d0fdb52381870f925647",
+          "mode": "replace",
+          "tree": "752188b3299fbea0b3e9f7f92c2e5ca6e7bd3f59",
+          "commit_object": "dHJlZSA3NTIxODhiMzI5OWZiZWEwYjNlOWY3ZjkyYzJlNWNhNmU3YmQzZjU5CnBhcmVudCAxN2UyMmNhZGNmYTNiNmNiMzcxZmM4OTk0MDA5NjFiNGE1YmQxZTgzCnBhcmVudCAxMjVjYzBjZTllMmUwYjE1MmU3MzFkMTJkOWRmMTBkYWM3YTM0YWQ0CmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzQ4MSArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzM0ODEgKzAwMDAKCm9laXMtYTI1MTEzMSAoIzYwNzI5KQ==",
+          "oid": "1bf12d323e0c210fa455c13f4151f4043c73843a"
+        },
+        {
+          "pr": 60728,
+          "head": "518b812b0d4dc388e09559433846cc2098701402",
+          "path": "statements/oeis-a333563.lean",
+          "blob": "e1847c89d8b7852fb9de5c50110fb2c63de0ef01",
+          "mode": "new",
+          "tree": "be2b3e03ae64b3760240bf7f9505354c8e4ae091",
+          "commit_object": "dHJlZSBiZTJiM2UwM2FlNjRiMzc2MDI0MGJmN2Y5NTA1MzU0YzhlNGFlMDkxCnBhcmVudCAxYmYxMmQzMjNlMGMyMTBmYTQ1NWMxM2Y0MTUxZjQwNDNjNzM4NDNhCnBhcmVudCA1MThiODEyYjBkNGRjMzg4ZTA5NTU5NDMzODQ2Y2MyMDk4NzAxNDAyCmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzQ4MSArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzM0ODEgKzAwMDAKCm9laXMtYTMzMzU2MyAoIzYwNzI4KQ==",
+          "oid": "bed1155e29f75df2d14bc6dfab43fb3ab1929627"
+        },
+        {
+          "pr": 60721,
+          "head": "60e82a1113ae8989a02e3ab4f183993ab066af9b",
+          "path": "proofs/RamseyNumbers.ramsey_number_four_five.R1.H1.R1.H3.R1.H3.R1.H2.R1.H1.R1.H2.lean",
+          "blob": "09e82a67a430841f52670f56ebb198aaa919c245",
+          "mode": "new",
+          "tree": "b7080648202d8225e5e6cb585778bced1d024c12",
+          "commit_object": "dHJlZSBiNzA4MDY0ODIwMmQ4MjI1ZTVlNmNiNTg1Nzc4YmNlZDFkMDI0YzEyCnBhcmVudCBiZWQxMTU1ZTI5Zjc1ZGYyZDE0YmM2ZGZhYjQzZmIzYWIxOTI5NjI3CnBhcmVudCA2MGU4MmExMTEzYWU4OTg5YTAyZTNhYjRmMTgzOTkzYWIwNjZhZjliCmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzQ4MSArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzM0ODEgKzAwMDAKClJhbXNleU51bWJlcnMucmFtc2V5X251bWJlcl9mb3VyX2ZpdmUuUjEuSDEuUjEuSDMuUjEuSDMuUjEuSDIuUjEuSDEuUjEuSDIgKCM2MDcyMSk=",
+          "oid": "61f38ea6d69849282f9d5e9186d93b9a96b7e3a6"
+        },
+        {
+          "pr": 33877,
+          "head": "d91776e1c5a64fdbd9d193d3a356157d5e8e59d5",
+          "path": "proofs/oeis-a273343.lean",
+          "blob": "bb8876c2ee5ec080ceb8d0c7a50981a7cf0371b5",
+          "mode": "new",
+          "tree": "a6bf11ad8efd0f1cf809cdcb12128be910dec783",
+          "commit_object": "dHJlZSBhNmJmMTFhZDhlZmQwZjFjZjgwOWNkY2IxMjEyOGJlOTEwZGVjNzgzCnBhcmVudCA2MWYzOGVhNmQ2OTg0OTI4MmY5ZDVlOTE4NmQ5M2I5YTk2YjdlM2E2CnBhcmVudCBkOTE3NzZlMWM1YTY0ZmRiZDlkMTkzZDNhMzU2MTU3ZDVlOGU1OWQ1CmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzQ4MSArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzM0ODEgKzAwMDAKCm9laXMtYTI3MzM0MyAoIzMzODc3KQ==",
+          "oid": "56ef654bc172a82a2fa91fd9c3a9159982cabf6c"
+        },
+        {
+          "pr": 60733,
+          "head": "44778f592e72811d98c967c6067f13a347bfbae6",
+          "path": "statements/oeis-a329662.lean",
+          "blob": "440d7633b2086d04b3061154b2220a623ea22d84",
+          "mode": "new",
+          "tree": "1b4dd76569b63c251c4f41009a9291c88d57a410",
+          "commit_object": "dHJlZSAxYjRkZDc2NTY5YjYzYzI1MWM0ZjQxMDA5YTkyOTFjODhkNTdhNDEwCnBhcmVudCA1NmVmNjU0YmMxNzJhODJhMmZhOTFmZDljM2E5MTU5OTgyY2FiZjZjCnBhcmVudCA0NDc3OGY1OTJlNzI4MTFkOThjOTY3YzYwNjdmMTNhMzQ3YmZiYWU2CmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzQ4MSArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzM0ODEgKzAwMDAKCm9laXMtYTMyOTY2MiAoIzYwNzMzKQ==",
+          "oid": "fbbfa358176a79035a9da8174d448f4735400d08"
+        },
+        {
+          "pr": 60734,
+          "head": "79dfcc9bb8743768dd7f4162a3d7e1a27ee4e6b1",
+          "path": "statements/oeis-a162417.lean",
+          "blob": "5e2c4b4aca65d0f11809fd9b1c94596c8b45840b",
+          "mode": "new",
+          "tree": "b7e539938d8ae07dd3fecee135c8f5873254ab92",
+          "commit_object": "dHJlZSBiN2U1Mzk5MzhkOGFlMDdkZDNmZWNlZTEzNWM4ZjU4NzMyNTRhYjkyCnBhcmVudCBmYmJmYTM1ODE3NmE3OTAzNWE5ZGE4MTc0ZDQ0OGY0NzM1NDAwZDA4CnBhcmVudCA3OWRmY2M5YmI4NzQzNzY4ZGQ3ZjQxNjJhM2Q3ZTFhMjdlZTRlNmIxCmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzQ4MSArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzM0ODEgKzAwMDAKCm9laXMtYTE2MjQxNyAoIzYwNzM0KQ==",
+          "oid": "88d4000742e3d6d158dd2a3f5fd9ab5049336e28"
+        },
+        {
+          "pr": 60732,
+          "head": "b377916c1f3ed1310b43cb276cbb8dd3d18c00c0",
+          "path": "statements/oeis-a263207.lean",
+          "blob": "0a3e9298257b66203c36d1e7ce7a2bab49e7916e",
+          "mode": "new",
+          "tree": "dff17e52c3fdc4f25ff5c41cb3696c94e1cca23f",
+          "commit_object": "dHJlZSBkZmYxN2U1MmMzZmRjNGYyNWZmNWM0MWNiMzY5NmM5NGUxY2NhMjNmCnBhcmVudCA4OGQ0MDAwNzQyZTNkNmQxNThkZDJhM2Y1ZmQ5YWI1MDQ5MzM2ZTI4CnBhcmVudCBiMzc3OTE2YzFmM2VkMTMxMGI0M2NiMjc2Y2JiOGRkM2QxOGMwMGMwCmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzQ4MSArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzM0ODEgKzAwMDAKCm9laXMtYTI2MzIwNyAoIzYwNzMyKQ==",
+          "oid": "0bd2eb16656da9403c936240b6bc61d51efd2a01"
+        }
+      ]
+    },
+    {
+      "before": "0bd2eb16656da9403c936240b6bc61d51efd2a01",
+      "after": "1ff427a325f13edd2bb0c4b4782b28503e5fcee5",
+      "members": [
+        {
+          "pr": 60731,
+          "head": "cec2b8cfee9ad56829b36183b02eef83965d6d34",
+          "path": "statements/oeis-a156344.lean",
+          "blob": "5dd22e2fa3050e74e4e7fdca7b346f1ba2ef2929",
+          "mode": "new",
+          "tree": "a2e3f8044c912909c2098fad774ad011daf0d0b3",
+          "commit_object": "dHJlZSBhMmUzZjgwNDRjOTEyOTA5YzIwOThmYWQ3NzRhZDAxMWRhZjBkMGIzCnBhcmVudCAwYmQyZWIxNjY1NmRhOTQwM2M5MzYyNDBiNmJjNjFkNTFlZmQyYTAxCnBhcmVudCBjZWMyYjhjZmVlOWFkNTY4MjliMzYxODNiMDJlZWY4Mzk2NWQ2ZDM0CmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzQ5MCArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzM0OTAgKzAwMDAKCm9laXMtYTE1NjM0NCAoIzYwNzMxKQ==",
+          "oid": "ff75aa2f44459ecd781094d411e4c17ec49a78a8"
+        },
+        {
+          "pr": 60735,
+          "head": "73a37c2d57812a629eb328e3f10def51a96f95b0",
+          "path": "statements/oeis-a245329.lean",
+          "blob": "bf534479ac05317a8a04cd31174c16c60a89988a",
+          "mode": "new",
+          "tree": "37a39163286d3ee59e07c8a4d0889190822be6ee",
+          "commit_object": "dHJlZSAzN2EzOTE2MzI4NmQzZWU1OWUwN2M4YTRkMDg4OTE5MDgyMmJlNmVlCnBhcmVudCBmZjc1YWEyZjQ0NDU5ZWNkNzgxMDk0ZDQxMWU0YzE3ZWM0OWE3OGE4CnBhcmVudCA3M2EzN2MyZDU3ODEyYTYyOWViMzI4ZTNmMTBkZWY1MWE5NmY5NWIwCmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzQ5MCArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzM0OTAgKzAwMDAKCm9laXMtYTI0NTMyOSAoIzYwNzM1KQ==",
+          "oid": "eabe1ff760960f93a145389314cbfd51220f2dc4"
+        },
+        {
+          "pr": 60736,
+          "head": "1f271522d3a6987babc662311b857cc831a41d8f",
+          "path": "reductions/Erdos1052.erdos_1052.R1.H2.R3.H2.R3.H3.R3.lean",
+          "blob": "f2203d895cfa739f9c6a28cc4bc9ebe8533a4336",
+          "mode": "new",
+          "tree": "a88e7b8e0860e148d1cee0a0b66c22d6ad544b02",
+          "commit_object": "dHJlZSBhODhlN2I4ZTA4NjBlMTQ4ZDFjZWUwYTBiNjZjMjJkNmFkNTQ0YjAyCnBhcmVudCBlYWJlMWZmNzYwOTYwZjkzYTE0NTM4OTMxNGNiZmQ1MTIyMGYyZGM0CnBhcmVudCAxZjI3MTUyMmQzYTY5ODdiYWJjNjYyMzExYjg1N2NjODMxYTQxZDhmCmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzQ5MCArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzM0OTAgKzAwMDAKCkVyZG9zMTA1Mi5lcmRvc18xMDUyLlIxLkgyLlIzLkgyLlIzLkgzLlIzICgjNjA3MzYp",
+          "oid": "546a77f5afe8c988f07c43784db8490948198c79"
+        },
+        {
+          "pr": 60741,
+          "head": "022a3113c4d46141094a92066b2dd04fbd3a06e1",
+          "path": "proofs/oeis-a244884.lean",
+          "blob": "2da92e9fca2e9d0377464d898260db1bb5d426a8",
+          "mode": "replace",
+          "tree": "f136370da7845ca151864d7b6ccfb2c430fbfff0",
+          "commit_object": "dHJlZSBmMTM2MzcwZGE3ODQ1Y2ExNTE4NjRkN2I2Y2NmYjJjNDMwZmJmZmYwCnBhcmVudCA1NDZhNzdmNWFmZThjOTg4ZjA3YzQzNzg0ZGI4NDkwOTQ4MTk4Yzc5CnBhcmVudCAwMjJhMzExM2M0ZDQ2MTQxMDk0YTkyMDY2YjJkZDA0ZmJkM2EwNmUxCmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzQ5MCArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzM0OTAgKzAwMDAKCm9laXMtYTI0NDg4NCAoc2hvcnRlciBwcm9vZikgKCM2MDc0MSk=",
+          "oid": "94cda228e83bcbb9bb449abf3ec1d4df0db64fae"
+        },
+        {
+          "pr": 60739,
+          "head": "749422a17fa0d761c2f2271423f050b07f019e02",
+          "path": "reductions/PoincareConjecture.poincare_conjecture.variants.dimension_two.R1.H4.R2.H1.R1.lean",
+          "blob": "ec859fa9948425f291bcae1725473e367daddcc0",
+          "mode": "new",
+          "tree": "26a88721453da499d5afa7ef0a613caece50262a",
+          "commit_object": "dHJlZSAyNmE4ODcyMTQ1M2RhNDk5ZDVhZmE3ZWYwYTYxM2NhZWNlNTAyNjJhCnBhcmVudCA5NGNkYTIyOGU4M2JjYmI5YmI0NDlhYmYzZWMxZDRkZjBkYjY0ZmFlCnBhcmVudCA3NDk0MjJhMTdmYTBkNzYxYzJmMjI3MTQyM2YwNTBiMDdmMDE5ZTAyCmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzQ5MCArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzM0OTAgKzAwMDAKClBvaW5jYXJlQ29uamVjdHVyZS5wb2luY2FyZV9jb25qZWN0dXJlLnZhcmlhbnRzLmRpbWVuc2lvbl90d28uUjEuSDQuUjIuSDEuUjEgKCM2MDczOSk=",
+          "oid": "3f2a2ec2be38df5af49101b21c42fd557ded7684"
+        },
+        {
+          "pr": 60742,
+          "head": "4dfa63b09a023e926c8a64a8eccc9125b3bdd240",
+          "path": "reductions/Erdos1052.erdos_1052.R2.H2.R3.H1.R3.H2.R1.H1.R1.lean",
+          "blob": "b6e48697f71ec4f40d1775f740cdc3d8faa39218",
+          "mode": "new",
+          "tree": "9ae3d559b0ed3382726cfe96a94d9867531b2238",
+          "commit_object": "dHJlZSA5YWUzZDU1OWIwZWQzMzgyNzI2Y2ZlOTZhOTRkOTg2NzUzMWIyMjM4CnBhcmVudCAzZjJhMmVjMmJlMzhkZjVhZjQ5MTAxYjIxYzQyZmQ1NTdkZWQ3Njg0CnBhcmVudCA0ZGZhNjNiMDlhMDIzZTkyNmM4YTY0YThlY2NjOTEyNWIzYmRkMjQwCmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzQ5MCArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzM0OTAgKzAwMDAKCkVyZG9zMTA1Mi5lcmRvc18xMDUyLlIyLkgyLlIzLkgxLlIzLkgyLlIxLkgxLlIxICgjNjA3NDIp",
+          "oid": "64194fda584cba4298ed6a3dc5c049ecb79cf38a"
+        },
+        {
+          "pr": 60743,
+          "head": "f03ecda93cafd091d4e01772da29aef12178a219",
+          "path": "proofs/oeis-a369580.lean",
+          "blob": "558263de72b598a6b3d16017cada96f71219623a",
+          "mode": "replace",
+          "tree": "eedd07c45e71d5eb65ff640aa96a91c1f8f0aafd",
+          "commit_object": "dHJlZSBlZWRkMDdjNDVlNzFkNWViNjVmZjY0MGFhOTZhOTFjMWY4ZjBhYWZkCnBhcmVudCA2NDE5NGZkYTU4NGNiYTQyOThlZDZhM2RjNWMwNDllY2I3OWNmMzhhCnBhcmVudCBmMDNlY2RhOTNjYWZkMDkxZDRlMDE3NzJkYTI5YWVmMTIxNzhhMjE5CmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzQ5MCArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzM0OTAgKzAwMDAKCm9laXMtYTM2OTU4MCAoIzYwNzQzKQ==",
+          "oid": "6f0340d717ab29ae33cc57f37be75bcee2808a57"
+        },
+        {
+          "pr": 60745,
+          "head": "3b455f9f257818c3ef9d7cb8765ddfa547bc9e12",
+          "path": "statements/oeis-a192820.lean",
+          "blob": "a4d464f475d28535b70442c232ab388352a9cc6f",
+          "mode": "new",
+          "tree": "cf1a6977c19afadd6133b66d22cdd2748705086a",
+          "commit_object": "dHJlZSBjZjFhNjk3N2MxOWFmYWRkNjEzM2I2NmQyMmNkZDI3NDg3MDUwODZhCnBhcmVudCA2ZjAzNDBkNzE3YWIyOWFlMzNjYzU3ZjM3YmU3NWJjZWUyODA4YTU3CnBhcmVudCAzYjQ1NWY5ZjI1NzgxOGMzZWY5ZDdjYjg3NjVkZGZhNTQ3YmM5ZTEyCmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzQ5MCArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzM0OTAgKzAwMDAKCm9laXMtYTE5MjgyMCAoIzYwNzQ1KQ==",
+          "oid": "1f40eebe60075a6131adbf92ad7af24531e8a06b"
+        },
+        {
+          "pr": 60737,
+          "head": "dba1d63f0bfe7ab9a15d1fbd86c1160517c97412",
+          "path": "proofs/Erdos1052.erdos_1052.R2.H1.R3.H1.R1.H3.R3.H2.lean",
+          "blob": "fba137a8e7204ee64cb5577ac1060ee96ab982c1",
+          "mode": "replace",
+          "tree": "a9b98f9acf207d22b4e06c0b120a87c3a06b1dd5",
+          "commit_object": "dHJlZSBhOWI5OGY5YWNmMjA3ZDIyYjRlMDZjMGIxMjBhODdjM2EwNmIxZGQ1CnBhcmVudCAxZjQwZWViZTYwMDc1YTYxMzFhZGJmOTJhZDdhZjI0NTMxZThhMDZiCnBhcmVudCBkYmExZDYzZjBiZmU3YWI5YTE1ZDFmYmQ4NmMxMTYwNTE3Yzk3NDEyCmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzQ5MCArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzM0OTAgKzAwMDAKCkVyZG9zMTA1Mi5lcmRvc18xMDUyLlIyLkgxLlIzLkgxLlIxLkgzLlIzLkgyICgjNjA3Mzcp",
+          "oid": "fab7eb2328527eb3b865e01139ca5fb9c0a2feb1"
+        },
+        {
+          "pr": 60744,
+          "head": "df90e846fa6c3635c96835f67d0d1c263166e173",
+          "path": "proofs/Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H2.R1.H1.R2.H2.R1.H3.R3.H1.lean",
+          "blob": "ed1577dc3476ce45fd98f0f6b52a5d01d90a0446",
+          "mode": "new",
+          "tree": "4660048653907b6738565fdc9f1151e7d408519f",
+          "commit_object": "dHJlZSA0NjYwMDQ4NjUzOTA3YjY3Mzg1NjVmZGM5ZjExNTFlN2Q0MDg1MTlmCnBhcmVudCBmYWI3ZWIyMzI4NTI3ZWIzYjg2NWUwMTEzOWNhNWZiOWMwYTJmZWIxCnBhcmVudCBkZjkwZTg0NmZhNmMzNjM1Yzk2ODM1ZjY3ZDBkMWMyNjMxNjZlMTczCmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzQ5MCArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzM0OTAgKzAwMDAKCkVyZG9zMTA1Mi5lcmRvc18xMDUyLlIxLkgyLlIxLkgxLlIxLkgxLlIxLkgyLlIxLkgxLlIyLkgyLlIxLkgzLlIzLkgxICgjNjA3NDQp",
+          "oid": "af93ce48a259836096789f921afc2ad90120d197"
+        },
+        {
+          "pr": 60730,
+          "head": "38d55f493941fbae01850a798bf924d3dc3396ce",
+          "path": "statements/oeis-a088201.lean",
+          "blob": "c9e66b0375ebd73751a786089411b58d2689b702",
+          "mode": "new",
+          "tree": "3b2af11af2aabf233ec7f98f869530af97267470",
+          "commit_object": "dHJlZSAzYjJhZjExYWYyYWFiZjIzM2VjN2Y5OGY4Njk1MzBhZjk3MjY3NDcwCnBhcmVudCBhZjkzY2U0OGEyNTk4MzYwOTY3ODlmOTIxYWZjMmFkOTAxMjBkMTk3CnBhcmVudCAzOGQ1NWY0OTM5NDFmYmFlMDE4NTBhNzk4YmY5MjRkM2RjMzM5NmNlCmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzQ5MCArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzM0OTAgKzAwMDAKCm9laXMtYTA4ODIwMSAoIzYwNzMwKQ==",
+          "oid": "d5d656e624ee6e342e2dddbb57f2ec5da3377715"
+        },
+        {
+          "pr": 59060,
+          "head": "391f6a766ac8049cbffe2b37a60802b029e6b250",
+          "path": "proofs/arxiv-2308.11002.lean",
+          "blob": "221c88181471b8eae0624df0b6981b9756707d41",
+          "mode": "new",
+          "tree": "6b70e71fc4fa95a29029d3e0f5156bc0a49a7eaa",
+          "commit_object": "dHJlZSA2YjcwZTcxZmM0ZmE5NWEyOTAyOWQzZTBmNTE1NmJjMGE0OWE3ZWFhCnBhcmVudCBkNWQ2NTZlNjI0ZWU2ZTM0MmUyZGRkYmI1N2YyZWM1ZGEzMzc3NzE1CnBhcmVudCAzOTFmNmE3NjZhYzgwNDljYmZmZTJiMzdhNjA4MDJiMDI5ZTZiMjUwCmF1dGhvciBnaXRodWItYWN0aW9uc1tib3RdIDw0MTg5ODI4MitnaXRodWItYWN0aW9uc1tib3RdQHVzZXJzLm5vcmVwbHkuZ2l0aHViLmNvbT4gMTc5NTkzMzQ5MCArMDAwMApjb21taXR0ZXIgZ2l0aHViLWFjdGlvbnNbYm90XSA8NDE4OTgyODIrZ2l0aHViLWFjdGlvbnNbYm90XUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+IDE3OTU5MzM0OTAgKzAwMDAKCmFyeGl2LTIzMDguMTEwMDIgKCM1OTA2MCk=",
+          "oid": "1ff427a325f13edd2bb0c4b4782b28503e5fcee5"
+        }
+      ]
+    }
+  ]
+}
