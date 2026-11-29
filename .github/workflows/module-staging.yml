@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 90709298714efec4ae050be486bd1cb5ba211a4b
+          ref: e9748e41c1ca0536aace9b92356a7e6f457c65bb
           persist-credentials: false
       - name: Verify the batch workflow and selection inputs
         run: |
@@ -34,6 +34,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Group commit validation
+        run: python3 -I tests/test_group_commits.py
       - name: Submission gate (lint)
         id: lint
         run: python3 -I tests/test_lint.py
