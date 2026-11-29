@@ -10,8 +10,22 @@ source publish.sh
 iso() { echo '2020-01-01T00:00:00Z'; }
 gh() {
   case "$2" in
-    *'&page=1') head -100 "$ROOT/open" ;;
-    *'&page=2') [[ ${FAIL_PAGE:-0} == 0 ]] || return 1; tail -n +101 "$ROOT/open" ;;
+    graphql)
+      local first=1
+      [[ " $* " != *" after=p100 "* ]] || first=0
+      if (( first )); then
+        head -100 "$ROOT/open"
+      elif [[ ${FAIL_PAGE:-0} == 1 ]]; then return 1
+      elif [[ ${FLAKY_PAGE:-0} == 1 && ! -e "$ROOT/retried" ]]; then
+        touch "$ROOT/retried"; echo 'HTTP 503' >&2; return 1
+      else tail -n +101 "$ROOT/open"; fi > "$ROOT/page"
+      jq -s --argjson first "$first" --argjson remaining "${GRAPH_BUDGET:-1000}" '{
+        data:{rateLimit:{remaining:$remaining}, repository:{pullRequests:{
+          pageInfo:{hasNextPage:($first == 1),endCursor:"p100"},
+          nodes:map({number,title,createdAt:.created_at,author:{login:.by,__typename:"User"},
+            labels:{nodes:[],pageInfo:{hasNextPage:.review}}})
+        }}}}' "$ROOT/page" ;;
+    */pulls/103) echo true ;;
     *'status=queued'*) echo 123 ;;
     *) return 1 ;;
   esac
@@ -23,7 +37,9 @@ printf '11\tx\t1\turl\ttime\tsuccess\tcheck-proof #1\n' > "$ROOT/prev_inprog.tsv
 printf 'b2\tx\t3\turl\ttime\tsuccess\tbatch #2\n' > "$ROOT/queue.tsv"
 printf '{"pr":3,"reason":"fix this"}\n' > "$ROOT/reasons.jsonl"
 touch "$ROOT/verdicts.log"
-publish_pending
+sleep() { :; }
+FLAKY_PAGE=1 publish_pending
+[[ -e "$ROOT/retried" ]]
 jq -e '(.items|length) == 100 and (.prs|length) == 103 and
        .prs[0].st == "checking" and .prs[1].st == "verdict" and
        .prs[2].reason == "fix this" and .prs[102].st == "review" and
@@ -31,7 +47,10 @@ jq -e '(.items|length) == 100 and (.prs|length) == 103 and
 rm "$ROOT/posted"
 FAIL_PAGE=1; if publish_pending; then exit 1; fi
 [[ ! -e "$ROOT/posted" ]]
-FAIL_PAGE=0; touch "$ROOT/budget_low"
+FAIL_PAGE=0
+if GRAPH_BUDGET=100 publish_pending; then exit 1; fi
+[[ ! -e "$ROOT/posted" ]]
+touch "$ROOT/budget_low"
 if publish_pending; then exit 1; fi
 [[ ! -e "$ROOT/posted" ]]
 echo 'Complete paginated reports, status precedence, large rejection sets and failed reads passed.'

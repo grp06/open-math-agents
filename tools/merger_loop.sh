@@ -293,17 +293,50 @@ scan() {
   done
 }
 list_pending_pulls() {
-  local page=1 started=$SECONDS count
+  local started=$SECONDS cursor="" next query retry
+  local -a page_args
+  query='query($owner:String!, $repo:String!, $after:String) {
+    repository(owner:$owner,name:$repo) {
+      pullRequests(first:100,states:OPEN,orderBy:{field:CREATED_AT,direction:DESC},after:$after) {
+        nodes {number title createdAt author{login __typename} labels(first:100){nodes{name} pageInfo{hasNextPage}}}
+        pageInfo {hasNextPage endCursor}
+      }
+    }
+    rateLimit {remaining}
+  }'
   : > open_all.jsonl
   while [[ ! -e "$ROOT/budget_low" ]] && (( SECONDS - started < 480 )); do
-    # Each page gets the normal call deadline. The full listing is longer than
-    # one request when thousands of submissions are open.
-    gh api "repos/$REPO/pulls?state=open&per_page=100&page=$page" \
-      --jq '.[] | {number, title, created_at, by: .user.login, review: any(.labels[]?; .name == "needs-human-review")}' > open_page.jsonl || return 1
-    count=$(wc -l < open_page.jsonl)
+    # A creation-order cursor keeps its place as PRs open and merge. Ask only
+    # for fields used by the feed. One page costs one GraphQL point.
+    page_args=(-f "query=$query" -f "owner=${REPO%/*}" -f "repo=${REPO#*/}")
+    [[ -z $cursor ]] || page_args+=(-f "after=$cursor")
+    for retry in 0 1; do
+      if gh api graphql "${page_args[@]}" > open_page.json 2> page_error; then break; fi
+      [[ $retry == 0 && ! -e "$ROOT/budget_low" ]] && grep -Eiq 'HTTP 5[0-9]{2}|server error|timed out' page_error || return 1
+      sleep 5
+    done
+    jq -e '(.errors | length) == 0 and (.data.rateLimit.remaining >= 120) and
+      (.data.repository.pullRequests | (.nodes | type) == "array" and
+       (.pageInfo.hasNextPage | type) == "boolean")' open_page.json >/dev/null || return 1
+    jq -c '.data.repository.pullRequests.nodes[] |
+      {number, title, created_at: .createdAt, by: (if .author.__typename == "Bot" and
+       (.author.login | endswith("[bot]") | not) then (.author.login + "[bot]") else .author.login end),
+       review: any(.labels.nodes[]; .name == "needs-human-review"),
+       moreLabels: .labels.pageInfo.hasNextPage}' open_page.json > open_page.jsonl || return 1
+    # A heavily labelled PR is rare. Resolve its complete label list via REST.
+    local n review
+    while read -r n; do
+      [[ ! -e "$ROOT/budget_low" && $n =~ ^[0-9]+$ ]] || return 1
+      review=$(gh api "repos/$REPO/pulls/$n" --jq 'any(.labels[]; .name == "needs-human-review")') || return 1
+      [[ $review == true || $review == false ]] || return 1
+      jq -c --argjson n "$n" --argjson review "$review" 'if .number == $n then .review=$review else . end' \
+        open_page.jsonl > resolved.jsonl && mv resolved.jsonl open_page.jsonl || return 1
+    done < <(jq -r 'select(.moreLabels and (.review|not)) | .number' open_page.jsonl)
     cat open_page.jsonl >> open_all.jsonl || return 1
-    (( count == 100 )) || return 0
-    page=$((page + 1))
+    jq -e '.data.repository.pullRequests.pageInfo.hasNextPage' open_page.json >/dev/null || return 0
+    next=$(jq -er '.data.repository.pullRequests.pageInfo.endCursor | select(type == "string" and length > 0)' open_page.json) || return 1
+    [[ $next != "$cursor" ]] || return 1
+    cursor=$next
   done
   return 1
 }
@@ -314,7 +347,7 @@ publish_pending() {  # the open pull requests, by problem id (their title), to t
   # and waiting for its verdict, rejected with the reason, labelled needs-human-review) and the size of GitHub's queue:
   # the site shows each contributor where their submissions stand (/a/<handle>, /api/pending?handle=). Same single
   # listing of the open pull requests as before, plus one call for the number of queued checks.
-  local CUT PID; CUT=$(iso $(( $(date -u +%s) - 43200 )))
+  local CUT PID reply; CUT=$(iso $(( $(date -u +%s) - 43200 )))
   PID='def pid: .title | sub("^(proof|disproof|statement|reduction|reduce|step|formalize|Proof)\\s*:\\s*"; "") | gsub("^\\s+|\\s+$"; "");'
   list_pending_pulls || { echo "$(date -u +%H:%M:%S) pending: incomplete GitHub listing, retaining published snapshot" >> "$ROOT/merger_out.txt"; return 1; }
   local numbers='reduce inputs as $n ({}; .[($n|tostring)] = true)'
@@ -342,9 +375,11 @@ publish_pending() {  # the open pull requests, by problem id (their title), to t
     OIDC=$(curl -sS -m 30 -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=lefttosolve.com" | jq -r '.value // ""')
   fi
   jq -n --slurpfile items open_prs.json --slurpfile prs open_states.json --arg oidc "$OIDC" --argjson running "$RUNNING" --argjson queued "$QUEUED" --argjson perhour "$PERHOUR" \
-    '{oidc: $oidc, items: $items[0], prs: ($prs[0] // []), queue: {running: $running, queued: $queued, perHour: $perhour}}' > pending_post.json \
-    || jq -n --slurpfile items open_prs.json --arg oidc "$OIDC" '{oidc: $oidc, items: $items[0]}' > pending_post.json
-  echo "merger: pending list $(jq length open_prs.json) open pull requests: $(curl -sS -m 60 -X POST "${OMA_SITE:-https://lefttosolve.com}/api/pending" -H 'Content-Type: application/json' --data @pending_post.json 2>&1 | head -c 120)"
+    '{oidc: $oidc, items: $items[0], prs: ($prs[0] // []), queue: {running: $running, queued: $queued, perHour: $perhour}}' > pending_post.json || return 1
+  reply=$(curl -fsS -m 60 -X POST "${OMA_SITE:-https://lefttosolve.com}/api/pending" \
+    -H 'Content-Type: application/json' --data-binary @pending_post.json) || return 1
+  jq -e '.ok == true' <<< "$reply" >/dev/null || return 1
+  echo "$(date -u +%H:%M:%S) pending: published $(jq -c '{items,prs}' <<< "$reply")" >> "$ROOT/merger_out.txt"
 }
 verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot, $7 conclusion, $8 title, $9 mode
   local ID="$1" SHA="$2" ATT="$3" URL="$4" OLD="$5" B="$ROOT/base_$6" W="$ROOT/work_$6" CONC="$7" TITLE="$8" MODE="${9:-}" PR
@@ -580,8 +615,7 @@ pending_poll() {
   trap 'rm -rf -- "$PENDING_WORK"' EXIT
   cd "$PENDING_WORK" || return
   while (( $(date -u +%s) < END )); do
-    publish_pending
-    sleep 900
+    if publish_pending; then sleep 900; else sleep 180; fi
   done
 }
 pending_poll & PNPID=$!
