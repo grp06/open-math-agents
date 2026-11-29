@@ -1,0 +1,54 @@
+name: Replay merger writer runner handoff
+on:
+  push:
+    branches: [test/durable-merger-writer-handoff]
+    paths: ['.github/workflows/replay-writer-handoff.yml', 'tests/writer-handoff/**']
+permissions:
+  contents: read
+
+jobs:
+  interrupted-writer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: tests/writer-handoff
+      - name: Exercise queue and lease recovery
+        working-directory: tests/writer-handoff
+        run: LTS_FIXTURE_BASH=/usr/bin/bash python3 -m unittest -v
+      - name: Interrupt the writer after the Git receiver accepts the chain
+        env:
+          REPLAY_ROOT: ${{ runner.temp }}/writer-replay
+          REPLAY_GIT: /usr/bin/git
+        run: python3 tests/writer-handoff/replay.py sender
+      - name: Package the isolated Git receiver and durable checkpoint
+        run: tar -C "$RUNNER_TEMP/writer-replay" -czf "$RUNNER_TEMP/writer-handoff.tgz" handover
+      - uses: actions/upload-artifact@v4
+        with:
+          name: writer-handoff
+          path: ${{ runner.temp }}/writer-handoff.tgz
+          retention-days: 1
+          if-no-files-found: error
+  fresh-writer:
+    needs: interrupted-writer
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: tests/writer-handoff
+      - uses: actions/download-artifact@v4
+        with:
+          name: writer-handoff
+          path: ${{ runner.temp }}
+      - name: Recover both merges and replay credit after an external failure
+        env:
+          REPLAY_ROOT: ${{ runner.temp }}/writer-replay
+          REPLAY_GIT: /usr/bin/git
+        run: |
+          mkdir "$REPLAY_ROOT"
+          tar -C "$REPLAY_ROOT" -xzf "$RUNNER_TEMP/writer-handoff.tgz"
+          python3 tests/writer-handoff/replay.py receiver
