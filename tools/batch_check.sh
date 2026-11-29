@@ -48,15 +48,12 @@ prepare() {  # $1 work dir, $2 PR, $3 merge commit
   if ! printf '%s' "$F" | grep -Eq "^(proofs|reductions|statements)/[A-Za-z0-9_.'-]+\.lean$" || { [ "$ST" != "A" ] && ! { [ "$ST" = "M" ] && printf '%s' "$F" | grep -q '^proofs/'; }; }; then
     echo '{"verdict":"rejected","reason":"the one change must be a new file proofs/<id>.lean, reductions/<id>.R<n>.lean or statements/<id>.lean (letters, digits, _ . - only), or a shorter version of a proofs/<id>.lean already on main"}' > "$W/verdict.json"; return 0
   fi
-  # The tree the check sees: main as it is now (hard links, read-only in the sandbox) plus the submitted file.
-  cp -al "$WS/tools" "$WS/data" "$WS/reductions" "$WS/statements" "$W/root/"
-  mkdir -p "$W/root/$(dirname "$F")"; rm -f "$W/root/$F"
-  git -C "$WS" show "$M:$F" > "$W/root/$F" 2>/dev/null || { echo '{"verdict":"fault","reason":"could not read the submitted file"}' > "$W/verdict.json"; return 0; }
+  git -C "$WS" show "$M:$F" > "$W/submitted.lean" 2>/dev/null || { echo '{"verdict":"fault","reason":"could not read the submitted file"}' > "$W/verdict.json"; return 0; }
   # Already on main? (shortest-proof rule for a proof; anything else is turned away)
   if git -C "$WS" cat-file -e "HEAD:$F" 2>/dev/null; then
     if printf '%s' "$F" | grep -q '^proofs/'; then
       git -C "$WS" show "HEAD:$F" > "$W/old.lean"
-      local RES NEW OLD; read -r RES NEW OLD < <(python3 -I "$WS/tools/prooflen.py" "$W/old.lean" "$W/root/$F")
+      local RES NEW OLD; read -r RES NEW OLD < <(python3 -I "$WS/tools/prooflen.py" "$W/old.lean" "$W/submitted.lean")
       if [ "$RES" != shorter ]; then
         FILE="$F" NEW="$NEW" OLD="$OLD" OUTF="$W/verdict.json" python3 -I -c 'import json,os; json.dump({"verdict":"rejected","reason":"already proved: "+os.environ["FILE"]+" is on main. A new proof replaces it only if it is at least 5% and 20 characters shorter, comments and spaces not counted (yours: "+os.environ["NEW"]+", current: "+os.environ["OLD"]+"); otherwise take another problem"},open(os.environ["OUTF"],"w"))'
         return 0
@@ -65,6 +62,14 @@ prepare() {  # $1 work dir, $2 PR, $3 merge commit
       FILE="$F" OUTF="$W/verdict.json" python3 -I -c 'import json,os; json.dump({"verdict":"rejected","reason":"already on main: "+os.environ["FILE"]+" (someone else'"'"'s was merged first); take another problem"},open(os.environ["OUTF"],"w"))'
       return 0
     fi
+  fi
+  # Build the private, read-only sandbox tree only for a submission that
+  # reaches the compiler. Replacing a hard link must leave the checkout intact.
+  if ! cp -al "$WS/tools" "$WS/data" "$WS/reductions" "$WS/statements" "$W/root/" ||
+      ! mkdir -p "$W/root/$(dirname "$F")" || ! rm -f "$W/root/$F" ||
+      ! mv "$W/submitted.lean" "$W/root/$F"; then
+    echo '{"verdict":"fault","reason":"could not prepare the check workspace"}' > "$W/verdict.json"
+    return 0
   fi
   printf '%s' "$F" > "$W/file"
   return 1

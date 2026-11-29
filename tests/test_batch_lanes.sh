@@ -12,6 +12,52 @@ git -C "$WS" init -q
 printf '123 7 4102444800\n' > "$WS/.github/batch-extra-lane"
 git -C "$WS" add .
 git -C "$WS" -c user.name=test -c user.email=test@localhost commit -qm trial
+# Only rows reaching the sandbox need a copy of the checker tree.
+(
+  WS="$scratch/prepare-main"
+  mkdir -p "$WS"/{data,statements,reductions,tools,proofs}
+  git -C "$WS" init -q
+  git -C "$WS" config user.name test
+  git -C "$WS" config user.email test@localhost
+  cp "$repo/tools/prooflen.py" "$WS/tools/"
+  printf '%080d\n' 1 > "$WS/proofs/existing.lean"
+  git -C "$WS" add .
+  git -C "$WS" commit -qm initial
+  main=$(git -C "$WS" rev-parse HEAD)
+  printf '%080d\n' 2 > "$WS/proofs/existing.lean"
+  git -C "$WS" commit -qam 'Other proof of equal length'
+  equal=$(git -C "$WS" rev-parse HEAD)
+  echo shorter > "$WS/proofs/existing.lean"
+  git -C "$WS" commit -qam 'Shorter proof'
+  shorter=$(git -C "$WS" rev-parse HEAD)
+  echo submitted > "$WS/statements/new.lean"
+  git -C "$WS" add statements/new.lean
+  git -C "$WS" commit -qm 'New statement'
+  statement=$(git -C "$WS" rev-parse HEAD)
+  git -C "$WS" checkout -q --detach "$main"
+  mkdir -p "$WS/statements"
+  echo private-source > "$WS/statements/new.lean"
+  work="$BC/prepare"
+  prepare "$work" 1 "$equal"
+  jq -e '.verdict=="rejected" and (.reason|contains("already proved"))' "$work/verdict.json" >/dev/null
+  [[ ! -e $work/root/tools && ! -e $work/file ]]
+  if prepare "$work" 2 "$shorter"; then exit 1; fi
+  [[ $(cat "$work/root/proofs/existing.lean") == shorter ]]
+  if prepare "$work" 3 "$statement"; then exit 1; fi
+  [[ $(cat "$work/file") == statements/new.lean && $(cat "$work/root/statements/new.lean") == submitted ]]
+  [[ $(cat "$WS/statements/new.lean") == private-source ]]
+  cmp "$repo/tools/prooflen.py" "$work/root/tools/prooflen.py"
+  rm "$WS/statements/new.lean"
+  mkdir "$WS/statements/new.lean"
+  prepare "$work" 3 "$statement"
+  jq -e '.verdict=="fault"' "$work/verdict.json" >/dev/null
+  [[ ! -e $work/file && ! -e $work/root/statements/new.lean/submitted.lean ]]
+  rmdir "$WS/statements/new.lean"
+  cp() { return 1; }
+  prepare "$work" 3 "$statement"
+  jq -e '.verdict=="fault"' "$work/verdict.json" >/dev/null
+  [[ ! -e $work/file ]]
+)
 read_extra_lane; [[ $EXTRA_UNTIL == 4102444800 ]]
 for mismatch in 'GITHUB_RUN_ID=124' 'SHARD=8' 'GITHUB_RUN_ATTEMPT=2' 'LANES=3' 'CHECK_MEM=8G'; do
   ( export "$mismatch"; read_extra_lane; [[ $EXTRA_UNTIL == 0 ]] )
