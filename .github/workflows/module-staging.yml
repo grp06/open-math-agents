@@ -1,0 +1,32 @@
+name: Compare Lean module staging
+on:
+  push:
+    branches: [benchmark/module-staging]
+permissions:
+  contents: read
+jobs:
+  compare:
+    if: github.repository == 'grp06/open-math-agents'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 59651d8012e015b5c644993981df7313ef12719e
+          fetch-depth: 2
+          persist-credentials: false
+          sparse-checkout: |
+            reductions
+            statements
+            tools
+      - name: Prepare the same snapshot and compare every output byte
+        run: |
+          set -euo pipefail
+          git show HEAD^:tools/check.sh | sed -n '/^# Merged reductions become/,/^TYPE=/p' | sed '$d' > "$RUNNER_TEMP/old.sh"
+          sed -n "/^prepare_library()/,/^TYPE=/p" tools/check.sh | sed '$d' > "$RUNNER_TEMP/new.sh"
+          export ROOT="$PWD"
+          for version in old new; do
+            mkdir "$RUNNER_TEMP/$version"
+            (cd "$RUNNER_TEMP/$version" && touch lakefile.toml && time bash -eo pipefail "$RUNNER_TEMP/$version.sh")
+          done
+          diff -qr "$RUNNER_TEMP/old" "$RUNNER_TEMP/new"
+          find "$RUNNER_TEMP/new" -name '*.lean' | wc -l
