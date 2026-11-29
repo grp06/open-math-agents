@@ -1,0 +1,28 @@
+name: Sample idle and active GitHub API budget clocks
+on:
+  push:
+    branches: [benchmark/idle-api-clocks]
+permissions:
+  contents: read
+jobs:
+  sample:
+    if: github.repository == 'grp06/open-math-agents'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Observe the REST and GraphQL reset times
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for sample in {1..8}; do
+            gh api "rate_limit?sample=$GITHUB_RUN_ID-$sample" |
+              jq -c --arg at "$(date -u +%FT%TZ)" '{at:$at,core:.resources.core,graphql:.resources.graphql}' >> samples.jsonl
+            if [[ $sample == 4 ]]; then gh api graphql -f 'query=query{viewer{login}}' >/dev/null; fi
+            if [[ $sample != 8 ]]; then sleep 8; fi
+          done
+          cat samples.jsonl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sampled-clocks
+          path: samples.jsonl
+          retention-days: 2
