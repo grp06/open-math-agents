@@ -109,6 +109,11 @@ jobs:
           for file in reviewed.tsv recheck.tsv; do
             if [ -f "/mnt/oma/census/$file" ]; then cp "/mnt/oma/census/$file" "$BC/"; fi
           done
+          # First eight shards try a shared file map. Their own files, changed
+          # refs and every unknown pair still go through the full Git diff.
+          if [ "$SHARD" -lt 8 ] && [ -s /mnt/oma/census/routes.tsv ]; then
+            python3 -I tools/batch_routes.py load /mnt/oma/census/routes.tsv "$BC/other_routes.tsv" "$SHARD" "$SHARDS" || rm -f "$BC/other_routes.tsv"
+          fi
           # the recent verdicts are published again, each by one shard (they stay in reach of a merger that was away)
           python3 -I -c 'import json,sys
           for l in open(sys.argv[1], encoding="utf-8"):

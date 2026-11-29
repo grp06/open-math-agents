@@ -42,9 +42,11 @@ if newest bcensus "$T/prev"; then
   cat "$T/prev/done.tsv" >> "$T/done.tsv" 2>/dev/null; cat "$T/prev/rej.tsv" >> "$T/rej.tsv" 2>/dev/null
   cat "$T/prev/verdicts.jsonl" >> "$T/verdicts.jsonl" 2>/dev/null; CURSOR=$(cat "$T/prev/cursor" 2>/dev/null)
 fi
+: > "$OUT/routes.tsv"
 for K in $(seq 0 $(( MAX_SHARDS - 1 ))); do
   if newest "bv-$K" "$T/s$K"; then
     cat "$T/s$K/done.tsv" >> "$T/done.tsv" 2>/dev/null; cat "$T/s$K/verdicts.jsonl" >> "$T/verdicts.jsonl" 2>/dev/null
+    if [[ -s "$T/s$K/routes.tsv" ]]; then cat "$T/s$K/routes.tsv" >> "$OUT/routes.tsv"; fi
   fi
 done
 # check-proof rejections, in 6-hour slices from the cursor minus 6 hours (the first time: from the start)

@@ -76,3 +76,30 @@ echo 'Only the lost decision was checked again, and the new receipt drained it.'
   printf '1 %s m1\n2 %s m2\n2 %s m3\n' "$lost" "$reviewed" "$lost" > "$BC/expected"
   cmp "$BC/expected" "$BC/new.txt"
 )
+
+# Two shards exchange only complete, unambiguous file routes. Even on a
+# consumer, pick() sees only metadata derived from that shard's own Git refs.
+(
+  export PATH="$scratch/offline:$PATH"
+  m1=$(printf '%040d' 11); m2=$(printf '%040d' 12)
+  path=proofs/a.lean
+  own=$(python3 -I -c 'import sys,zlib;print(zlib.crc32(sys.argv[1].encode())%2)' "$path")
+  other=$((1-own))
+  printf '%s\t%s\t2\t1\t%s\t1\n' "$m1" "$lost" "$path" > "$BC/meta.tsv"
+  printf '%s\t%s\t2\t1\t%s\t1' "$m2" "$lost" "$path" >> "$BC/meta.tsv"
+  python3 -I "$repo/tools/batch_routes.py" publish "$BC/meta.tsv" "$BC/routes.tsv" "$own" 2
+  printf '%s\t%s\t%s\n' "$m1" "$lost" "$path" > "$BC/expected"
+  cmp "$BC/expected" "$BC/routes.tsv"
+  python3 -I "$repo/tools/batch_routes.py" load "$BC/routes.tsv" "$BC/other_routes.tsv" "$own" 2
+  [[ ! -s "$BC/other_routes.tsv" ]]
+  python3 -I "$repo/tools/batch_routes.py" load "$BC/routes.tsv" "$BC/other_routes.tsv" "$other" 2
+  printf '%s\t%s\n' "$m1" "$lost" > "$BC/expected"; cmp "$BC/expected" "$BC/other_routes.tsv"
+  : > "$BC/meta.tsv"; : > "$BC/rej.tsv"; : > "$BC/reviewed.tsv"
+  printf '1 %s %s\n2 %s %s\n3 %s %s\n' "$lost" "$m1" "$queued" "$m1" "$lost" "$m2" > "$BC/open.txt"
+  describe
+  tail -n +2 "$BC/open.txt" > "$BC/expected"; cmp "$BC/expected" "$BC/new.txt"
+  printf '%s\t%s\tproofs/other.lean\n' "$m1" "$lost" >> "$BC/routes.tsv"
+  python3 -I "$repo/tools/batch_routes.py" load "$BC/routes.tsv" "$BC/other_routes.tsv" "$other" 2
+  [[ ! -s "$BC/other_routes.tsv" ]]
+  describe; cmp "$BC/open.txt" "$BC/new.txt"
+)
