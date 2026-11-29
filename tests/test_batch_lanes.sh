@@ -69,3 +69,48 @@ worker
 printf '1\n2\n3\n' > "$BC/expected"
 for result in solo recorded; do sort "$BC/$result" | cmp - "$BC/expected"; done
 echo "All three simultaneous results were retried alone and recorded exactly once."
+
+(
+  export SHARDS=64 BC="$scratch/statement-batch"
+  mkdir -p "$BC"
+  read_statement_setup; [[ $STATEMENT_UNTIL == 0 ]]
+  printf '123 7 4102444800\n' > "$WS/.github/batch-statement-setup"
+  command git -C "$WS" add .github/batch-statement-setup
+  command git -C "$WS" -c user.name=test -c user.email=test@localhost commit -qm 'Statement setup trial'
+  read_statement_setup; [[ $STATEMENT_UNTIL == 4102444800 ]]
+  for mismatch in 'GITHUB_RUN_ID=124' 'SHARD=8' 'GITHUB_RUN_ATTEMPT=2' 'SHARDS=32'; do
+    ( export "$mismatch"; read_statement_setup; [[ $STATEMENT_UNTIL == 0 ]] )
+  done
+  touch "$BC/done.tsv"
+  read_extra_lane() { EXTRA_UNTIL=0; }
+  pick() { if (( $1 < 4 )); then printf '%d head%d merge%d\n' "$((1+$1))" "$1" "$1"; fi; }
+  prepare() {
+    rm -rf "$1"; mkdir "$1"
+    echo "$2" > "$1/pr"
+    case $2 in 1|2) echo statements/x.lean ;; 3) echo proofs/x.lean ;; 4) echo reductions/x.R1.lean ;; esac > "$1/file"
+    return 1
+  }
+  sandbox() {
+    local pr; pr=$(< "$1/pr")
+    if [[ -f "$1/mathlib-statement" ]]; then
+      echo "$pr" >> "$BC/trial"
+      if [[ $pr == 2 ]]; then
+        echo '{"verdict":"rejected","reason":"test rejection"}' > "$1/verdict.json"
+        return 0
+      fi
+    elif [[ $1 == "$BC/w0" ]]; then
+      echo "$pr" >> "$BC/ordinary-retries"
+    fi
+    echo '{"verdict":"accepted"}' > "$1/verdict.json"
+  }
+  record() {
+    jq -e '.verdict == "accepted"' "$1/verdict.json" >/dev/null || return 1
+    echo "$2" >> "$BC/recorded"
+    if [[ $(wc -l < "$BC/recorded") -eq 4 ]]; then touch "$BC/stop"; fi
+  }
+  BATCH_DEADLINE=$(( $(date +%s) + 15 ))
+  worker
+  printf '1\n2\n' | diff - <(sort "$BC/trial")
+  [[ $(cat "$BC/ordinary-retries") == 2 ]]
+  printf '1\n2\n3\n4\n' | diff - <(sort "$BC/recorded")
+)

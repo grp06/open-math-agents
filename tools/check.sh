@@ -39,11 +39,15 @@ for raw in sys.stdin.buffer.read().split(b"\0"):
   grep -q "name = \"$library\"" lakefile.toml ||
     printf '\n[[lean_lib]]\nname = "%s"\nglobs = ["%s.+"]\n' "$library" "$library" >> lakefile.toml
 }
-if ! prepare_library reductions OMAReductions R_ || ! prepare_library statements OMAStatements S_; then
-  emit fault "could not prepare merged Lean modules"
-  exit 2
-fi
 TYPE="$(field type)"
+# A linted statement may import only Mathlib modules. The pinned Mathlib
+# libraries are available in the same sandbox for both preparation paths.
+if [[ ${3:-} != --mathlib-statement || $TYPE != statement || $MODULE != Mathlib ]]; then
+  if ! prepare_library reductions OMAReductions R_ || ! prepare_library statements OMAStatements S_; then
+    emit fault "could not prepare merged Lean modules"
+    exit 2
+  fi
+fi
 if [ "$MODULE" != "Mathlib" ]; then
   # Builds only what the submission imports: one problem file, or a chain of merged reductions (seconds to a few
   # minutes when formal-conjectures' libraries come prebuilt, as in CI). 20 minutes, so that with the 30 for the
