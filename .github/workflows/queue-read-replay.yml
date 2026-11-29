@@ -1,0 +1,45 @@
+name: Queue read replay
+on:
+  push:
+    branches: [bench/read-sorted-review-queue]
+permissions: {}
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Compare equal sorted queues on this runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          export LC_ALL=C
+          bash --version | head -1
+          python3 - <<'PY'
+          import hashlib, pathlib, random, statistics, subprocess, time
+          def probe(kind):
+              if kind == 'pipe':
+                  code = "mapfile -t rows < <(sort -t$'\\t' -k1,1n -k2,2n -k3,3n input | cut -f3-)"
+              else:
+                  code = "sort -t$'\\t' -k1,1n -k2,2n -k3,3n input | cut -f3- > ordered && mapfile -t rows < ordered"
+              now = time.perf_counter()
+              out = subprocess.check_output(['bash', '-euo', 'pipefail', '-c', code + '''; printf '%s\\n' "${rows[@]}" | sha256sum'''])
+              return round(time.perf_counter()-now, 4), out.decode().strip()
+          for n in [11400,100000]:
+              order=list(range(n))
+              random.Random(n).shuffle(order)
+              with open('input','w') as f:
+                  for i in order:
+                      pr=35000+i
+                      sha=hashlib.sha1(str(pr).encode()).hexdigest()
+                      run='b'+str(pr)+'-'+sha[:12] if i%3==0 else str(46000000000+i)
+                      title=('batch' if i%3==0 else 'check-proof')+' #'+str(pr)
+                      print(1 if i%8 else 0,pr,run,sha,3 if i%3==0 else 1,'https://github.com/example/repo/actions/runs/'+str(46000000000+i),'2026-11-29T10:00:00Z','success' if i%8 else 'failure',title,'batch' if i%3==0 else '',sep='\t',file=f)
+              digest=None
+              times={'pipe':[],'file':[]}
+              for mode in ['pipe','file','file','pipe','pipe','file']:
+                  duration,sha=probe(mode)
+                  assert digest is None or digest==sha
+                  digest=sha
+                  times[mode].append(duration)
+              print('QUEUE_READ_RESULT',n,times,digest,flush=True)
+          PY
