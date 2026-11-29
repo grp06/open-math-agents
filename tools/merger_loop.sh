@@ -125,7 +125,7 @@ JOB_END=$(( MERGER_JOB_START + ${MERGER_SECONDS:-20400} ))
 if (( END > JOB_END )); then END=$JOB_END; fi
 echo "merger: job deadline $(date -u -d "@$END" +%FT%TZ)"
 touch "$ROOT/queue.tsv"
-SLOTS=${SLOTS:-32}; declare -A SPID; LAST_REFRESH=0; LAST_OLD=0; OLDJOBS=1; LAST_CREDIT=0; REQ_SHA=""; LAST_PENDING=0; CPID=""
+SLOTS=${SLOTS:-32}; declare -A SPID; LAST_REFRESH=0; LAST_OLD=0; OLDJOBS=1; LAST_CREDIT=0; REQ_SHA=""; CPID=""
 source "$ROOT/base/tools/merger_workers.sh" || exit 1
 source "$ROOT/base/tools/merger_order.sh" || exit 1
 source "$ROOT/base/tools/merger_pick.sh" || exit 1
@@ -292,6 +292,21 @@ scan() {
     lo=$(( hi + 1 ))
   done
 }
+list_pending_pulls() {
+  local page=1 started=$SECONDS count
+  : > open_all.jsonl
+  while [[ ! -e "$ROOT/budget_low" ]] && (( SECONDS - started < 480 )); do
+    # Each page gets the normal call deadline. The full listing is longer than
+    # one request when thousands of submissions are open.
+    gh api "repos/$REPO/pulls?state=open&per_page=100&page=$page" \
+      --jq '.[] | {number, title, created_at, by: .user.login, review: any(.labels[]?; .name == "needs-human-review")}' > open_page.jsonl || return 1
+    count=$(wc -l < open_page.jsonl)
+    cat open_page.jsonl >> open_all.jsonl || return 1
+    (( count == 100 )) || return 0
+    page=$((page + 1))
+  done
+  return 1
+}
 publish_pending() {  # the open pull requests, by problem id (their title), to the site: the desk stops handing them out
   # only those opened in the last 12 hours and not rejected by this merger: an abandoned or rejected pull request must
   # not keep a problem away from everyone
@@ -299,26 +314,27 @@ publish_pending() {  # the open pull requests, by problem id (their title), to t
   # and waiting for its verdict, rejected with the reason, labelled needs-human-review) and the size of GitHub's queue:
   # the site shows each contributor where their submissions stand (/a/<handle>, /api/pending?handle=). Same single
   # listing of the open pull requests as before, plus one call for the number of queued checks.
-  local CUT REJ PID; CUT=$(iso $(( $(date -u +%s) - 43200 )))
+  local CUT PID; CUT=$(iso $(( $(date -u +%s) - 43200 )))
   PID='def pid: .title | sub("^(proof|disproof|statement|reduction|reduce|step|formalize|Proof)\\s*:\\s*"; "") | gsub("^\\s+|\\s+$"; "");'
-  gh api --paginate "repos/$REPO/pulls?state=open&per_page=100" \
-    --jq '.[] | {number, title, created_at, by: .user.login, review: any(.labels[]?; .name == "needs-human-review")}' > open_all.jsonl 2>/dev/null || return 0
-  REJ=$(sort -un "$ROOT/rejected.txt" 2>/dev/null | jq -cs '.'); [ -n "$REJ" ] || REJ='[]'
-  jq -c --arg cut "$CUT" --argjson rej "$REJ" "$PID"' select(.created_at > $cut and ((.number as $n | $rej | index($n)) | not)) | {id: pid, pr: .number, since: .created_at}' \
-    open_all.jsonl 2>/dev/null | jq -s '.' > open_prs.json || return 0
-  [ -s open_prs.json ] || return 0
+  list_pending_pulls || { echo "$(date -u +%H:%M:%S) pending: incomplete GitHub listing, retaining published snapshot" >> "$ROOT/merger_out.txt"; return 1; }
+  local numbers='reduce inputs as $n ({}; .[($n|tostring)] = true)'
+  if [[ -e "$ROOT/rejected.txt" ]]; then
+    jq -n "$numbers" "$ROOT/rejected.txt" > st_rejected.json || return 1
+  else echo '{}' > st_rejected.json; fi
+  jq -c --arg cut "$CUT" --slurpfile rej st_rejected.json "$PID"' select(.created_at > $cut and ($rej[0][.number|tostring] | not)) | {id: pid, pr: .number, since: .created_at}' \
+    open_all.jsonl | jq -s '.' > open_prs.json || return 1
   local CHK='$7 ~ /^(check-proof|batch) #[0-9]+$/ { sub(/^[a-z-]+ #/, "", $7); print $7 }' QUEUED RUNNING PERHOUR
-  awk -F'\t' "$CHK" prev_inprog.tsv 2>/dev/null | sort -un | jq -cs '.' > st_checking.json
-  awk -F'\t' "$CHK" "$ROOT/queue.tsv" 2>/dev/null | sort -un | jq -cs '.' > st_verdict.json
+  awk -F'\t' "$CHK" "$ROOT/prev_inprog.tsv" | jq -n "$numbers" > st_checking.json || return 1
+  awk -F'\t' "$CHK" "$ROOT/queue.tsv" | jq -n "$numbers" > st_verdict.json || return 1
   jq -cs 'map({key: (.pr | tostring), value: .reason}) | from_entries' "$ROOT/reasons.jsonl" > st_reasons.json 2>/dev/null || echo '{}' > st_reasons.json
-  jq -c --argjson rej "$REJ" --slurpfile chk st_checking.json --slurpfile ver st_verdict.json --slurpfile why st_reasons.json "$PID"'
-    .number as $n | {pr: $n, id: pid, by: .by, since: .created_at} +
-    (if ($chk[0] | index($n)) then {st: "checking"} elif ($ver[0] | index($n)) then {st: "verdict"}
-     elif ($rej | index($n)) then {st: "rejected"} + (if $why[0][$n | tostring] then {reason: $why[0][$n | tostring]} else {} end)
-     elif .review then {st: "review"} else {} end)' open_all.jsonl 2>/dev/null | jq -s '.' > open_states.json 2>/dev/null || echo '[]' > open_states.json
+  jq -c --slurpfile rej st_rejected.json --slurpfile chk st_checking.json --slurpfile ver st_verdict.json --slurpfile why st_reasons.json "$PID"'
+    (.number|tostring) as $key | {pr: .number, id: pid, by: .by, since: .created_at} +
+    (if $chk[0][$key] then {st: "checking"} elif $ver[0][$key] then {st: "verdict"}
+     elif $rej[0][$key] then {st: "rejected"} + (if $why[0][$key] then {reason: $why[0][$key]} else {} end)
+     elif .review then {st: "review"} else {} end)' open_all.jsonl | jq -s '.' > open_states.json || return 1
   QUEUED=$(gh api "repos/$REPO/actions/workflows/check-proof.yml/runs?status=queued&per_page=1" --jq '.total_count' 2>/dev/null)
   [[ "$QUEUED" =~ ^[0-9]+$ ]] || QUEUED=null
-  RUNNING=$(awk 'END { print NR }' prev_inprog.tsv 2>/dev/null); [[ "$RUNNING" =~ ^[0-9]+$ ]] || RUNNING=0
+  RUNNING=$(awk 'END { print NR }' "$ROOT/prev_inprog.tsv" 2>/dev/null); [[ "$RUNNING" =~ ^[0-9]+$ ]] || RUNNING=0
   # verdicts given in the last hour (one done/pr.<n>.<head> per verdict): the pace that the site's wait estimates use
   PERHOUR=$(awk -v t=$(( $(date -u +%s) - 3600 )) '$1 >= t' "$ROOT/verdicts.log" 2>/dev/null | wc -l); [[ "$PERHOUR" =~ ^[0-9]+$ ]] || PERHOUR=0
   local OIDC=""
@@ -486,7 +502,7 @@ fast_poll() {
   done
 }
 slow_poll() {
-  local LAST_SCAN=0 LAST_BATCH=0 LAST_OLD=0 OLDJOBS=1 LAST_CREDIT=0 LAST_PENDING=0 LAST_SUCC=0 SUCC_N="" LAST_LAT=0 LAT="" LATS="" LATC="" REQ_SHA="" CPID="" NOW REM B
+  local LAST_SCAN=0 LAST_BATCH=0 LAST_OLD=0 OLDJOBS=1 LAST_CREDIT=0 LAST_SUCC=0 SUCC_N="" LAST_LAT=0 LAT="" LATS="" LATC="" REQ_SHA="" CPID="" NOW REM B
   while [ "$(date -u +%s)" -lt "$END" ]; do
     NOW=$(date -u +%s)
     if [ $(( NOW - LAST_SCAN )) -ge 600 ]; then LAST_SCAN=$NOW; scan 10800 | spool; fi
@@ -544,8 +560,6 @@ slow_poll() {
         echo "merger: retried $(wc -l < "$ROOT/credit_todo.txt") credits in the background" ) &
       CPID=$!
     fi
-    # every 15 minutes: the open pull requests to the site, so no agent is sent to a problem with a proof waiting
-    if [ $(( NOW - LAST_PENDING )) -ge 900 ]; then LAST_PENDING=$NOW; publish_pending; fi
     # backlog: only when no pass is running, at most every 15 minutes, and with budget to spare for the verdicts
     read -r REM _ < <(remaining)
     if { [ -z "$BPID" ] || ! kill -0 "$BPID" 2>/dev/null; } && [ $(( NOW - LAST_BACKLOG )) -ge 900 ] && [ "${REM:-0}" -gt 1500 ] && [ ! -s queue.tsv ]; then
@@ -558,9 +572,22 @@ slow_poll() {
     sleep 10
   done
 }
+pending_poll() {
+  # Keep slow listings off the checkpoint and artifact poller. On restart the
+  # poller is stopped with its peers. Its temporary files belong to this run.
+  umask 077
+  PENDING_WORK=$(mktemp -d "$ROOT/pending-publish.XXXXXXXX") || return
+  trap 'rm -rf -- "$PENDING_WORK"' EXIT
+  cd "$PENDING_WORK" || return
+  while (( $(date -u +%s) < END )); do
+    publish_pending
+    sleep 900
+  done
+}
+pending_poll & PNPID=$!
 fast_poll & FPID=$!
 slow_poll & SPPID=$!
-stop_pollers() { kill "$FPID" "$SPPID" 2>/dev/null; wait "$FPID" "$SPPID" 2>/dev/null; }
+stop_pollers() { kill "$FPID" "$SPPID" "$PNPID" 2>/dev/null; wait "$FPID" "$SPPID" "$PNPID" 2>/dev/null; }
 mapfile -t QL < <(awk 'NF' queue.tsv); QI=0; LAST_MERGE=0; LAST_QSAVE=0
 while [ "$(date -u +%s)" -lt "$END" ]; do
   NOW=$(date -u +%s)
