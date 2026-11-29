@@ -13,6 +13,36 @@ review_worker_target() {
   fi
 }
 
+# Some App responses alternate between reset windows. Only pair readings from
+# the same token generation and both reset clocks, at most one minute apart.
+# A window's cap is independent; the lowest recent cap governs admissions.
+declare -A WINDOW_TIME=() WINDOW_REM=() WINDOW_BURN=() WINDOW_CAP=()
+restore_budget_window() {
+  local key
+  for key in "${!WINDOW_TIME[@]}"; do
+    if (( NOWB - WINDOW_TIME[$key] > 60 )); then
+      unset 'WINDOW_TIME[$key]' 'WINDOW_REM[$key]' 'WINDOW_BURN[$key]' 'WINDOW_CAP[$key]'
+    fi
+  done
+  PREV_T=${WINDOW_TIME[$WINDOW_KEY]:-0}; PREV_REM=${WINDOW_REM[$WINDOW_KEY]:-}
+  PREV_RESET=$reset
+  if [[ -n ${WINDOW_BURN[$WINDOW_KEY]:-} ]]; then
+    BURN_AVG=${WINDOW_BURN[$WINDOW_KEY]}
+  else
+    unset BURN_AVG
+  fi
+}
+
+record_budget_window() {
+  local key independent=$CAP
+  WINDOW_TIME[$WINDOW_KEY]=$NOWB; WINDOW_REM[$WINDOW_KEY]=$rem
+  WINDOW_BURN[$WINDOW_KEY]=${BURN_AVG:-}; WINDOW_CAP[$WINDOW_KEY]=$independent
+  for key in "${!WINDOW_CAP[@]}"; do
+    (( WINDOW_CAP[$key] >= CAP )) || CAP=${WINDOW_CAP[$key]}
+  done
+  echo "$(date -u +%H:%M:%S) budget windows: reset $reset, prior age $(( PREV_T ? NOWB - PREV_T : 0 )), independent $independent, allowed $CAP" >> "$ROOT/merger_out.txt"
+}
+
 # A lower cap stops new admissions immediately. Older workers in higher-numbered
 # slots still hold their leases and finish their verdict, publication and credit.
 running_reviews() {
