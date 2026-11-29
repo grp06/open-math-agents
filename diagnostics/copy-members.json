@@ -1,0 +1,109 @@
+{
+  "first": "93e25d54feadf41d77177a432c005810b2a72823",
+  "items": [
+    {
+      "pr": 57348,
+      "head": "cad186c665726fd24668bcbbaccd4c15d2580713",
+      "merge": "b8a4a174d1e30ea984192bd6346492d43fac9728",
+      "merged_at": "2026-11-29T05:01:01Z",
+      "path": "proofs/oeis-a332446.lean",
+      "blob": "97fbacd1f839ea006cb442a0f958ebaad5616203",
+      "handle": "MasonEAX1337",
+      "ledger_confirmed": true,
+      "tree": "98e9689c267de34a4e94c4f2d8b2ac4c12679307",
+      "title": "b2Vpcy1hMzMyNDQ2ICgjNTczNDgp",
+      "mode": "replace"
+    },
+    {
+      "pr": 57346,
+      "head": "d07ac8258910b07985fba82640c8b44160d64eb2",
+      "merge": "4e7390cab074b69aa4d54b1386f50155ca14c1ed",
+      "merged_at": "2026-11-29T05:01:01Z",
+      "path": "statements/oeis-a338263.lean",
+      "blob": "42258b3360952ca7e4a893a581840a0055ceb5e3",
+      "handle": "SudharsanAnimations",
+      "ledger_confirmed": true,
+      "tree": "c42c87f0da44743a20d684b39d732a8d655fc395",
+      "title": "b2Vpcy1hMzM4MjYzICgjNTczNDYp",
+      "mode": "new"
+    },
+    {
+      "pr": 57351,
+      "head": "59d0debacc02ee045a52f254eb24b092f3121653",
+      "merge": "19eaef3c8b60a6e41b1f0e600b9007d5b893e71b",
+      "merged_at": "2026-11-29T05:01:03Z",
+      "path": "statements/arxiv-1806.10878.lean",
+      "blob": "825c935e18cb082b2ea9dfbed735ecea796b2deb",
+      "handle": "marcusbuffett",
+      "ledger_confirmed": true,
+      "tree": "e93a8bca76e032c24b18dcafe098c779387f6f50",
+      "title": "YXJ4aXYtMTgwNi4xMDg3OCAoIzU3MzUxKQ==",
+      "mode": "new"
+    },
+    {
+      "pr": 57355,
+      "head": "c635e858c275d8cdeb15147adda708f780b21471",
+      "merge": "8926b1fe3cde17e7b802134762496ea2cf347c7f",
+      "merged_at": "2026-11-29T05:01:01Z",
+      "path": "statements/mo-257995.lean",
+      "blob": "381e3c187a4297429379b4c13e4d1403582dd787",
+      "handle": "marcusbuffett",
+      "ledger_confirmed": true,
+      "tree": "6089e8bd3b8c0ea266d57c087875eb1f184a1588",
+      "title": "bW8tMjU3OTk1ICgjNTczNTUp",
+      "mode": "new"
+    },
+    {
+      "pr": 57356,
+      "head": "87c660de3d9964aa5bd4ecd2fffca4094611e420",
+      "merge": "5ded688e36463433dc32ee36e6010325b8338d7c",
+      "merged_at": "2026-11-29T05:01:01Z",
+      "path": "statements/oeis-a329475.lean",
+      "blob": "199c63f2b474c60da2fb755754e76f6406c7e3ad",
+      "handle": "SudharsanAnimations",
+      "ledger_confirmed": true,
+      "tree": "1e500c43f18d0ef0b524b0de149c4d89aef463d9",
+      "title": "b2Vpcy1hMzI5NDc1ICgjNTczNTYp",
+      "mode": "new"
+    },
+    {
+      "pr": 57357,
+      "head": "29f5312e841fd17921cc0b733a05e54c6c159e07",
+      "merge": "85f7b1c3aee70aad59485f60c26e68762eedb35c",
+      "merged_at": "2026-11-29T05:01:01Z",
+      "path": "statements/oeis-a246781.lean",
+      "blob": "321d11a31a67721542e322e42f6ec0e79acb81bd",
+      "handle": "JeremyDevs",
+      "ledger_confirmed": true,
+      "tree": "ded19095d94d7de9d605d5ab24e8fa7b39508f81",
+      "title": "b2Vpcy1hMjQ2NzgxICgjNTczNTcp",
+      "mode": "new"
+    },
+    {
+      "pr": 57350,
+      "head": "c28051e6d7fda5ee9d38cd3bfda33782151ac5a3",
+      "merge": "7c70f2dde8aa4c3a9119a5cc22dd3414273c210f",
+      "merged_at": "2026-11-29T05:01:02Z",
+      "path": "reductions/OeisA234246.conjecture_4.R1.lean",
+      "blob": "4cad370cd6683d1dd4b8205bd3eeeb9663cf1261",
+      "handle": "prathameshnium",
+      "ledger_confirmed": true,
+      "tree": "46b35816687b5ca3a562f3aa434019f9bd0b55c7",
+      "title": "T2Vpc0EyMzQyNDYuY29uamVjdHVyZV80LlIxICgjNTczNTAp",
+      "mode": "new"
+    },
+    {
+      "pr": 57352,
+      "head": "a63b1f1ea0826e28447854de43e7712d6761fd33",
+      "merge": "2d2797e4c31e6f22b9131de00c441f97e8d99ff8",
+      "merged_at": "2026-11-29T05:01:01Z",
+      "path": "proofs/oeis-a273446.lean",
+      "blob": "905b69fbd81f3833a788efd45a9334fd505c77c5",
+      "handle": "kristianstoyl",
+      "ledger_confirmed": true,
+      "tree": "aab6f4448d6b1c0d3c3c9b9dd09b296cef8b9842",
+      "title": "b2Vpcy1hMjczNDQ2IChzaG9ydGVyIHByb29mKSAoIzU3MzUyKQ==",
+      "mode": "replace"
+    }
+  ]
+}
