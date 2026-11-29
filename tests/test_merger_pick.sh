@@ -16,6 +16,36 @@ legacy=$(row 1105 "$SHA_A" success 'legacy title')
 wrong_batch=$(row b10-bbbbbbbbbbbb "$SHA_A" success 'batch #10' batch)
 unknown=$(row 1107 "$SHA_A" success 'check-proof #10' unknown)
 
+# A partially written sort must consume neither the current queue nor the
+# captured spool. The next successful pass uses the same ordering and markers.
+(
+  ROOT=$(mktemp -d); trap 'rm -rf -- "$ROOT"' EXIT
+  cd "$ROOT"; mkdir done spool
+  printf '%s\n' "$ROOT/spool/c.new" > spool.list; touch spool/c.new
+  printf '1\t10\t%s\n1\t10\t%s\n1\t10\t%s\n0\t12\t%s\n' "$check" "$batch" "$revised" "$bad" > next.tsv
+  QL=("$other" "$check"); QI=1; DROPPED=0
+  sort() {
+    if [[ ${!#} == "$fault" ]]; then head -n 1 "$fault"; return 1; fi
+    command sort "$@"
+  }
+  cut() {
+    if [[ $fault == cut ]]; then head -n 1; return 1; fi
+    command cut "$@"
+  }
+  for fault in next.tsv next_u.tsv cut; do
+    if load_sorted_merger_queue; then exit 1; fi
+    [[ $QI == 1 && ${#QL[@]} == 2 && ${QL[0]} == "$other" && ${QL[1]} == "$check" ]]
+    [[ -e spool/c.new && ! -e done/1101.1 && $DROPPED == 0 ]]
+  done
+  fault=none
+  load_sorted_merger_queue
+  [[ $QI == 0 && ${#QL[@]} == 3 && ${QL[0]} == "$bad" && ${QL[1]} == "$batch" && ${QL[2]} == "$revised" ]]
+  [[ ! -e spool/c.new && -e done/1101.1 && $DROPPED == 1 ]]
+  : > next.tsv; touch spool/c.new
+  load_sorted_merger_queue
+  [[ $QI == 0 && ${#QL[@]} == 0 && ! -e spool/c.new ]]
+)
+
 expect() {
   pick_merger_row || { echo 'no eligible row' >&2; exit 1; }
   [[ ${QL[QI]} == "$1" && $PICKED_HEAD == "$2" ]] || { echo "wrong dispatch: ${QL[QI]}" >&2; exit 1; }
