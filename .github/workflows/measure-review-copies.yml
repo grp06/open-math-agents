@@ -1,0 +1,27 @@
+name: Compare private review checkouts
+on:
+  push:
+    branches: [benchmark/private-review-overlays]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: diagnostics
+      - uses: actions/checkout@v4
+        with:
+          repository: lefttosolve2/open-math-agents
+          ref: 6cb6f93b1cb05685c0307db83e731b2f5ff2f841
+          path: fixture/base
+          persist-credentials: false
+      - run: python3 -I diagnostics/private_review_copies.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: private-checkout-comparison
+          path: checkout-comparison.json
