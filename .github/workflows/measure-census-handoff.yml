@@ -1,0 +1,104 @@
+name: Measure batch census handoff
+on:
+  push:
+    branches: [benchmark/batch-census-handoff]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  census:
+    if: github.repository == 'grp06/open-math-agents'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Produce an identifiable fixture
+        run: printf '%s %s\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" > census
+      - uses: actions/upload-artifact@v4
+        with:
+          name: census
+          path: census
+          retention-days: 1
+  early:
+    if: github.repository == 'grp06/open-math-agents'
+    runs-on: ubuntu-latest
+    outputs:
+      finished: ${{ steps.receipt.outputs.finished }}
+    steps:
+      - name: Simulate preparing the checker while the census runs
+        run: sleep 12
+      - name: Check for the census from this run
+        id: fetch
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: census
+      - name: Validate the fixture and produce the receipt
+        if: steps.fetch.outcome == 'success'
+        run: |
+          test "$(cat census)" = "$GITHUB_RUN_ID $GITHUB_RUN_ATTEMPT"
+          printf '%s eager\n' "$GITHUB_RUN_ID" > shard-a
+      - uses: actions/upload-artifact@v4
+        if: steps.fetch.outcome == 'success'
+        with:
+          name: eager-shard-a
+          path: shard-a
+          retention-days: 1
+      - name: Record completed ownership only after uploading
+        id: receipt
+        if: steps.fetch.outcome == 'success'
+        run: echo finished=yes >> "$GITHUB_OUTPUT"
+  early-miss:
+    if: github.repository == 'grp06/open-math-agents'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Simulate unavailable census and release the runner
+        run: echo "No worker started and no receipt was written."
+  fallback:
+    needs: [census, early]
+    if: always() && needs.census.result == 'success' && needs.early.outputs.finished != 'yes'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: census
+      - run: |
+          test "$(cat census)" = "$GITHUB_RUN_ID $GITHUB_RUN_ATTEMPT"
+          printf '%s fallback\n' "$GITHUB_RUN_ID" > shard-a
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fallback-shard-a
+          path: shard-a
+          retention-days: 1
+  fallback-miss:
+    needs: [census, early-miss]
+    if: always() && needs.census.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: census
+      - run: |
+          test "$(cat census)" = "$GITHUB_RUN_ID $GITHUB_RUN_ATTEMPT"
+          printf '%s fallback\n' "$GITHUB_RUN_ID" > shard-b
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fallback-shard-b
+          path: shard-b
+          retention-days: 1
+  verify:
+    if: always() && github.repository == 'grp06/open-math-agents'
+    needs: [early, fallback, fallback-miss]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: handoffs
+      - name: Verify each path has one completed worker
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          first=(handoffs/*/shard-a)
+          second=(handoffs/*/shard-b)
+          test "${#first[@]}" -eq 1 && test "${#second[@]}" -eq 1
+          grep -Eq "^$GITHUB_RUN_ID (eager|fallback)$" "${first[0]}"
+          grep -qx "$GITHUB_RUN_ID fallback" "${second[0]}"
+          cat "${first[0]}" "${second[0]}"
