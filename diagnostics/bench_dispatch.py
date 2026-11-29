@@ -70,7 +70,7 @@ def benchmark(flag, dest):
             shutil.copy2(SOURCE / "tools" / name, replay.trusted / "tools" / name)
         if os.environ["GROUP_BUILD"] == "1":
             control = SOURCE / ".github/merger-group-build"
-            control.write_text("use 48 " + str(int(time.time()) + 3600) + "\n")
+            control.write_text(f"use {slots} {int(time.time()) + 3600}\n")
         (SOURCE / ".github/merger-gather").write_text(os.environ["GATHER_SECONDS"] + "\n")
         replay.env["GITHUB_WORKSPACE"] = str(root)
         for slot in range(slots):
