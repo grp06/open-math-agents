@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 9719c1066826031cd8ead5945eef01fd6c862b31
+          ref: 268905c592bbf6f6673c28fb9dea5e994461fc10
           persist-credentials: false
       - name: Verify the batch workflow and selection inputs
         run: |
@@ -38,7 +38,7 @@ jobs:
         id: lint
         run: python3 -I tests/test_lint.py
       - name: Trusted review queue
-        run: bash tests/test_merger_pick.sh && bash tests/test_merger_order.sh && bash tests/test_merger_workers.sh
+        run: bash tests/test_merger_pick.sh && bash tests/test_merger_order.sh && bash tests/test_merger_workers.sh && bash tests/test_batch_recovery.sh
       - name: Agent client (oma.sh) against a mock desk
         id: client
         run: bash tests/test_oma.sh
