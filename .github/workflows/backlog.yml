@@ -31,6 +31,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
+          OMA_SERIALIZE_GREEN_HEADS: ${{ vars.OMA_SERIALIZE_GREEN_HEADS }}
           OMA_SITE: ${{ vars.OMA_SITE }}
           # optional GitHub App (its own API budget); empty when the secrets are not set: GITHUB_TOKEN is used
           OMA_APP_ID: ${{ secrets.OMA_APP_ID }}
