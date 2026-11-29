@@ -1,7 +1,7 @@
-name: Measure Git push bytes with unadvertised pull request heads
+name: Compare fetches for two and three pending merges
 on:
   push:
-    branches: [benchmark/measure-writer-pack]
+    branches: [benchmark/small-group-head-fetch]
 permissions:
   contents: read
 jobs:

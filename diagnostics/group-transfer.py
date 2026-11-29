@@ -58,7 +58,7 @@ with tempfile.TemporaryDirectory() as scratch:
     capture.write_text('#!/usr/bin/env bash\nset -o pipefail\nunset GIT_ALTERNATE_OBJECT_DIRECTORIES\ntee "$WRITER_WIRE" | git receive-pack "$@"\n')
     capture.chmod(0o755)
     results = []
-    for mode in ('ordinary', 'slots'):
+    for mode in ('ordinary', 'combined'):
         copy_repo(recipient, root / f'receiver-{mode}')
     script = (source / 'tools/git_merge.sh').read_text().split('try_group_build() {', 1)[1]
     script = 'try_group_build() {' + script.split('\nfor ROUND in ', 1)[0]
@@ -87,11 +87,11 @@ exec /usr/bin/git "${args[@]}"
             git(slot,'fetch','-q','--no-tags','--depth=1','origin',row['head'])
             assert git(slot,'rev-parse',row['head']+':'+row['path']) == row['blob']
             assert git(slot,'cat-file','-t',row['blob']) == 'blob'
-        for mode in (('ordinary','slots') if i%2==0 else ('slots','ordinary')):
+            git(slot,'update-ref',f"refs/oma/req/{row['pr']}",row['head'])
+        for mode in (('ordinary','combined') if i%2==0 else ('combined','ordinary')):
             host=root/f'{i}-{mode}'; host.mkdir()
             policy=host/'base/.github'; policy.mkdir(parents=True)
             (policy/'merger-group-build').write_text('use 56 4102444800\n')
-            if mode!='ordinary': (policy/'merger-filtered-groups').write_text('use-slot-objects 8 4102444800 2\n')
             work=host/'work_1';work.mkdir(); writer=host/'base_1'
             copy_repo(slots/'base_1',writer); (work/'base').symlink_to(writer)
             shutil.copy2(source/'tools/group_commits.py',writer/'tools')
@@ -110,7 +110,12 @@ exec /usr/bin/git "${args[@]}"
             env=dict(os.environ,PATH=str(shim)+os.pathsep+os.environ['PATH'],GITHUB_WORKSPACE=str(host),
                      Q=str(spool),FIXTURE_MAIN=group['before'],WRITER_WIRE=str(host/'wire'))
             start=time.monotonic()
-            run=subprocess.run(['bash','-u','-c',script],cwd=work,env=env,text=True,capture_output=True,timeout=75)
+            test_script=script
+            old_guard='if [ "${#LOCAL[@]}" -le 2 ]; then'
+            assert test_script.count(old_guard)==1
+            if mode=='combined':
+                test_script=test_script.replace(old_guard, 'if [ "${#LOCAL[@]}" -le 2 ] && [ "${#REQS[@]}" -gt 3 ]; then')
+            run=subprocess.run(['bash','-u','-c',test_script],cwd=work,env=env,text=True,capture_output=True,timeout=75)
             elapsed=time.monotonic()-start
             assert run.returncode==0,run.stderr
             timing=re.search(r'group commit: (\d+) merges .* fetch=([.\d]+)s build=([.\d]+)s push=([.\d]+)s builder=(\w+)',run.stderr)
@@ -122,7 +127,7 @@ exec /usr/bin/git "${args[@]}"
                 shutil.rmtree(host)
                 continue
             retried='incomplete pack refused, retrying the group' in run.stderr
-            assert timing[5]==('group' if mode=='ordinary' else 'slots'),run.stderr
+            assert timing[5]=='index',run.stderr
             assert int(timing[1])==len(rows)
             parent=group['before']
             for j,row in enumerate(rows,1):
@@ -140,9 +145,6 @@ exec /usr/bin/git "${args[@]}"
             version,objects=struct.unpack('>II',wire[pack+4:pack+12])
             assert version in (2,3) and objects>=len(rows), (version,objects)
             timings[mode].update(group_retried=retried,wire_bytes=len(wire),pack_bytes=len(wire)-pack,pack_objects=objects)
-            if mode == 'slots':
-                stage, = work.glob('gm-slots.*')
-                timings[mode]['scratch_kib'] = int(subprocess.check_output(['du','-sk',stage]).split()[0])
             shutil.rmtree(host)
         results.append(dict(group=group['after'],count=len(rows),timing=timings))
         print(results[-1],flush=True)
