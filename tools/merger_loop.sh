@@ -126,13 +126,14 @@ if (( END > JOB_END )); then END=$JOB_END; fi
 echo "merger: job deadline $(date -u -d "@$END" +%FT%TZ)"
 touch "$ROOT/queue.tsv"
 SLOTS=${SLOTS:-32}; declare -A SPID; LAST_REFRESH=0; LAST_OLD=0; OLDJOBS=1; LAST_CREDIT=0; REQ_SHA=""; LAST_PENDING=0; CPID=""
+source "$ROOT/base/tools/merger_workers.sh" || exit 1
 source "$ROOT/base/tools/merger_order.sh" || exit 1
 source "$ROOT/base/tools/merger_pick.sh" || exit 1
 ORDER_DIR=$(mktemp -d "$ROOT/merger-order.XXXXXXXX") || ORDER_DIR=""
 ORDER_ROWS="$ROOT/review-rows"; mkdir -p "$ORDER_ROWS" || ORDER_DIR=""
 ORDER_SEQ=0; ORDER_BROKEN=0; LAST_ORDER_RETRY=0
 declare -A SLOT_HEADS=() SLOT_TICKET=() SLOT_ROW=() SLOT_FAST=()
-wait_slots() { local i; for i in $(seq 1 "$SLOTS"); do [ -n "${SPID[$i]:-}" ] && wait "${SPID[$i]}" 2>/dev/null; SPID[$i]=""; done; }
+wait_slots() { local i; for i in "${!SPID[@]}"; do [ -n "${SPID[$i]:-}" ] && wait "${SPID[$i]}" 2>/dev/null; SPID[$i]=""; done; }
 iso() { date -u -d "@$1" +%Y-%m-%dT%H:%M:%SZ; }
 nap() { local S=$1 L=$(( END - $(date -u +%s) )); [ "$S" -gt "$L" ] && S=$L; [ "$S" -gt 0 ] && sleep "$S"; return 0; }
 # The merger's state (the queue, what was given, refused merges to retry, credits to resend) is pushed every 5 minutes
@@ -175,24 +176,38 @@ JQ_RUN='[.id, .head_sha, .run_attempt, .html_url, .updated_at, (.conclusion // "
 remaining() { gh api rate_limit --jq '"\(.resources.core.remaining) \(.resources.core.reset)"' 2>/dev/null || echo "999 0"; }
 budget() {  # never let the repository run dry: other jobs (checks, deploys) need the API too; GraphQL is checked too
   local rem reset grem greset; read -r rem reset grem greset < <(gh api rate_limit --jq '"\(.resources.core.remaining) \(.resources.core.reset) \(.resources.graphql.remaining) \(.resources.graphql.reset)"' 2>/dev/null || echo "999 0 999 0")
-  echo "$(date -u +%H:%M:%S) budget ($([ -s "$OMA_TOKEN_FILE" ] && echo "App token" || echo GITHUB_TOKEN), limit $(gh api rate_limit --jq .resources.core.limit 2>/dev/null)): core $rem, graphql $grem, queue $(wc -l < "$ROOT/queue.tsv"), busy $(cat "$ROOT/busy" 2>/dev/null || echo ?)/$SLOTS" >> "$ROOT/merger_out.txt"
-  echo "budget: core $rem, graphql $grem, queue $(wc -l < "$ROOT/queue.tsv"), busy slots $(cat "$ROOT/busy" 2>/dev/null || echo ?)/$SLOTS, verdicts in 10 min $(awk -v t=$(( $(date -u +%s) - 600 )) '$1 >= t' "$ROOT/verdicts.log" 2>/dev/null | wc -l)"
+  local NOWB TARGET_SLOTS CAP=$SLOTS
+  NOWB=$(date -u +%s); review_worker_target "$NOWB"
+  echo "$(date -u +%H:%M:%S) budget ($([ -s "$OMA_TOKEN_FILE" ] && echo "App token" || echo GITHUB_TOKEN), limit $(gh api rate_limit --jq .resources.core.limit 2>/dev/null)): core $rem, graphql $grem, queue $(wc -l < "$ROOT/queue.tsv"), busy $(cat "$ROOT/busy" 2>/dev/null || echo ?)/$TARGET_SLOTS" >> "$ROOT/merger_out.txt"
+  echo "budget: core $rem, graphql $grem, queue $(wc -l < "$ROOT/queue.tsv"), busy slots $(cat "$ROOT/busy" 2>/dev/null || echo ?)/$TARGET_SLOTS, verdicts in 10 min $(awk -v t=$(( $(date -u +%s) - 600 )) '$1 >= t' "$ROOT/verdicts.log" 2>/dev/null | wc -l)"
   # the wait never runs past the end of this job, and the queue is saved first (the next merger resumes it)
   if [ "${rem:-999}" -lt 300 ]; then echo "API budget low ($rem left), waiting for the reset"; touch "$ROOT/budget_low"; nap $(( reset - $(date -u +%s) + 5 )); fi
   if [ "${grem:-999}" -lt 60 ]; then echo "GraphQL budget low ($grem left), waiting for the reset"; touch "$ROOT/budget_low"; nap $(( greset - $(date -u +%s) + 5 )); fi
   rm -f "$ROOT/budget_low"
   # Spread the budget over the hour: from the burn since the last look, the slots the dispatcher may use until the
   # reset (all of them while the budget lasts at the current pace; fewer, down to 2, when it would run out first).
-  local NOWB=$(date -u +%s) CAP=$SLOTS
   if [ -n "${PREV_REM:-}" ] && [ "$NOWB" -gt "${PREV_T:-0}" ] && [ "${reset:-0}" = "${PREV_RESET:-}" ] && [ "${rem:-0}" -le "$PREV_REM" ] && [ "${reset:-0}" -gt "$NOWB" ]; then
-    local BURN=$(( (PREV_REM - rem) * 60 / (NOWB - PREV_T) )) MINS=$(( (reset - NOWB) / 60 + 1 ))
-    [ "$BURN" -gt 3000 ] && BURN=0   # not one bucket's burn (two buckets answered in turn): ignored
+    local comparable=1 BURN=$(( (PREV_REM - rem) * 60 / (NOWB - PREV_T) )) MINS=$(( (reset - NOWB) / 60 + 1 ))
+    [ "$BURN" -gt 3000 ] && { BURN=0; comparable=0; }   # not one bucket's burn (two buckets answered in turn): ignored
     BURN_AVG=$(( (${BURN_AVG:-$BURN} * 2 + BURN) / 3 )); BURN=$BURN_AVG
-    [ "$BURN" -gt 0 ] && CAP=$(( SLOTS * (rem - 500) / (BURN * MINS) ))
-    [ "$CAP" -gt "$SLOTS" ] && CAP=$SLOTS; [ "$CAP" -lt 2 ] && CAP=2
+    # Scale from observed capacity. On a missing or incomparable budget sample
+    # the default cap above applies, even when a larger trial is requested.
+    local measured=$SLOTS
+    if (( comparable && TARGET_SLOTS > SLOTS && rem > 500 && grem >= 60 && greset > NOWB )); then
+      if [[ -s "$ROOT/busy" ]]; then read -r measured < "$ROOT/busy" || measured=$SLOTS; fi
+      [[ "$measured" =~ ^[1-9][0-9]*$ ]] || measured=$SLOTS
+      (( measured > TARGET_SLOTS )) && measured=$TARGET_SLOTS
+      CAP=$TARGET_SLOTS
+    fi
+    local ceiling=$CAP
+    [ "$BURN" -gt 0 ] && CAP=$(( measured * (rem - 500) / (BURN * MINS) ))
+    [ "$CAP" -gt "$ceiling" ] && CAP=$ceiling; [ "$CAP" -lt 2 ] && CAP=2
     echo "$(date -u +%H:%M:%S) budget pace: $BURN calls/min, $MINS min to reset, slots allowed $CAP" >> "$ROOT/merger_out.txt"
   fi
-  echo "$CAP" > "$ROOT/slots_cap"; PREV_REM=$rem; PREV_T=$NOWB; PREV_RESET=$reset
+  if (( CAP > SLOTS )); then
+    printf '%s\n' "$(( NOWB + 45 ))" > "$ROOT/extra_slots_until.new" && mv "$ROOT/extra_slots_until.new" "$ROOT/extra_slots_until"
+  fi
+  printf '%s\n' "$CAP" > "$ROOT/slots_cap.new" && mv "$ROOT/slots_cap.new" "$ROOT/slots_cap"; PREV_REM=$rem; PREV_T=$NOWB; PREV_RESET=$reset
 }
 refresh() {  # main moved on (merges): pull it; each verdict slot's copy is synced when the slot next starts (sync_slot)
   ( flock -w 300 7
@@ -207,9 +222,9 @@ sync_slot() {  # $1 slot: bring its copy of main up to date (rsync: only what ch
   # itself and git_merge.sh fetches main, so a slot needs a fresh copy for the code only. (Re-syncing every slot after
   # each refresh, one after the other in the dispatcher, left the slots without new work for most of the time.)
   [ -d "$ROOT/base_$1" ] && [ "${SYNCED[$1]:-}" = "$TOOLS_REV" ] && [ $(( $(date +%s) - ${SYNCED_AT[$1]:-0} )) -lt 900 ] && return 0
-  ( flock -w 300 7
+  ( flock -w 300 7 || exit 1
     if command -v rsync >/dev/null; then rsync -a --delete "$ROOT/base/" "$ROOT/base_$1/"; else rm -rf "$ROOT/base_$1"; cp -a "$ROOT/base" "$ROOT/base_$1"; fi
-  ) 7> "$ROOT/base.lock"
+  ) 7> "$ROOT/base.lock" || return 1
   SYNCED[$1]=$TOOLS_REV; SYNCED_AT[$1]=$(date +%s)
 }
 scan() {  # completed runs created in the last $1 seconds, in 30-minute slices (at most 1,000 runs per query)
@@ -516,20 +531,25 @@ while [ "$(date -u +%s)" -lt "$END" ]; do
       python3 -I "$ROOT/base/tools/merger_turn.py" recover "$ROOT" "$NOW" "${SLOT_ROW[@]}"
     fi
   fi
-  BUSY=0
-  for i in $(seq 1 "$SLOTS"); do
+  review_worker_target "$NOW"
+  HIGH_SLOT=$(( ${HIGH_SLOT:-0} > TARGET_SLOTS ? HIGH_SLOT : TARGET_SLOTS ))
+  running_reviews
+  BUSY=0; NEW_CHECKOUT=0
+  for (( i=1; i<=HIGH_SLOT; i++ )); do
     if [ -n "${SPID[$i]:-}" ] && kill -0 "${SPID[$i]}" 2>/dev/null; then BUSY=$((BUSY + 1)); continue; fi
     [ -n "${SPID[$i]:-}" ] && wait "${SPID[$i]}" 2>/dev/null; SPID[$i]=""
     if [[ -n ${SLOT_TICKET[$i]:-} ]]; then
       rm -f -- "${SLOT_TICKET[$i]}" "${SLOT_TICKET[$i]}.path" "${SLOT_TICKET[$i]}.path.tmp"
     fi
     unset "SLOT_HEADS[$i]" "SLOT_TICKET[$i]" "SLOT_ROW[$i]" "SLOT_FAST[$i]"
-    [ "$QI" -lt "${#QL[@]}" ] && [ ! -e "$ROOT/budget_low" ] && [ "$BUSY" -lt "$(cat "$ROOT/slots_cap" 2>/dev/null || echo "$SLOTS")" ] || continue
+    (( QI < ${#QL[@]} )) && can_admit_review_slot "$i" || continue
+    can_prepare_review_slot "$i" || continue
     PICKED_HEAD=""
     if [[ "$OMA_ORDER_MODE" = use ]]; then pick_merger_row || continue; fi
     ROW=${QL[$QI]}
     IFS=$'\t' read -r ID SHA ATT URL UPD CONC TITLE MODE <<< "$ROW"; QI=$((QI + 1))
     [ -e "done/$ID.$ATT" ] && continue
+    if ! sync_slot "$i" || ! can_admit_review_slot "$i"; then QI=$(( QI - 1 )); break; fi
     TRACK=0
     if [[ "$OMA_ORDER_MODE" != off || ( "$ORDER_BROKEN" = 0 && -f "$ORDER_ROWS/$ID.$ATT" ) ]]; then TRACK=1; fi
     if [[ "$TRACK" = 1 ]] && ! reserve_merger_turn "$ROW" "$ID.$ATT"; then
@@ -542,7 +562,6 @@ while [ "$(date -u +%s)" -lt "$END" ]; do
     touch "done/$ID.$ATT"
     OLD=0; [ "$(date -u -d "$UPD" +%s 2>/dev/null || echo 0)" -lt "$START" ] && OLD=1
     [ -n "${MODE:-}" ] && OLD=0   # requeued runs: checked by hand to have no verdict (or a refused merge)
-    sync_slot "$i"
     SLOT_ROW[$i]="$ID.$ATT"
     if [[ "$TRACK" = 1 ]]; then
       SLOT_TICKET[$i]=$OMA_ORDER_TICKET
@@ -553,7 +572,7 @@ while [ "$(date -u +%s)" -lt "$END" ]; do
     else
       verdict "$ID" "$SHA" "$ATT" "$URL" "$OLD" "$i" "$CONC" "$TITLE" "${MODE:-}" & SPID[$i]=$!
     fi
-    BUSY=$((BUSY + 1))
+    BUSY=$((BUSY + 1)); RUNNING_REVIEWS=$(( RUNNING_REVIEWS + 1 ))
   done
   echo "$BUSY" > "$ROOT/busy"
   # the queue on disk, for the saved state and the pending list (written by the pollers' side)
