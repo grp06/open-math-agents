@@ -1,0 +1,24 @@
+name: Measure grouped writer pushes
+on:
+  push:
+    branches: [benchmark/writer-pack-negotiation]
+permissions:
+  contents: read
+jobs:
+  measure:
+    if: github.repository == 'grp06/open-math-agents'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            diagnostics
+            tools
+      - run: python3 -I diagnostics/writer_negotiation.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: writer-negotiation
+          path: writer-negotiation.json
+          retention-days: 2

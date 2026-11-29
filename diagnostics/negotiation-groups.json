@@ -1,0 +1,820 @@
+{
+  "seed": "bd37ad9508c9f3d4a1fc84822ce846c6ca2069f5",
+  "groups": [
+    {
+      "before": "cc42a267b8b7195266f583aa90b8f84cea29dc95",
+      "after": "ea249b028fa67babb8569530ed716d0d799935c0",
+      "time": "2026-11-29T07:41:00Z",
+      "members": [
+        {
+          "pr": 63141,
+          "oid": "2ec1248ee492a1c8d3cce2968fd2c4664ecd6c80",
+          "head": "7a85c4198b14c253a421dbf607096965b52f120f",
+          "parent": "cc42a267b8b7195266f583aa90b8f84cea29dc95",
+          "tree": "666acf89abf5212b91c76b653edb997184531efd",
+          "path": "proofs/mo-157383.lean",
+          "blob": "4ff4cce295f8cfa030ff61b5f8753223c8db62b9",
+          "mode": "new"
+        },
+        {
+          "pr": 63083,
+          "oid": "8676f3ded889795f7ba23c3105307f712aa31d58",
+          "head": "15f53f64bfeeb38ae113608f1ee22c6f8eacede2",
+          "parent": "2ec1248ee492a1c8d3cce2968fd2c4664ecd6c80",
+          "tree": "eaba94dba8b2c9ad5bfff171e432c1e1f08b14d0",
+          "path": "proofs/mo-130367.lean",
+          "blob": "30f22823446da3a2b6bd33871d236e10bb2c48cc",
+          "mode": "new"
+        },
+        {
+          "pr": 63022,
+          "oid": "509f0d43eee96137ee03bcfae588bdf7ff7aa6fe",
+          "head": "5df5ffc50da15e1a568247ba5e953c5b20203b66",
+          "parent": "8676f3ded889795f7ba23c3105307f712aa31d58",
+          "tree": "2b6dba6e734a63ef513f67dbd692b0b527840c7a",
+          "path": "proofs/Erdos101.erdos_101.R2.H1.R1.H1.R2.H2.R2.H3.R1.H1.lean",
+          "blob": "fddfce50d148cae89e205644d475d9a1f907317a",
+          "mode": "new"
+        },
+        {
+          "pr": 63247,
+          "oid": "f5e9c0059dd2e2927ae08b52b5e359c9fef14861",
+          "head": "84b377b8d546066b79484139ce7bf7ae291da224",
+          "parent": "509f0d43eee96137ee03bcfae588bdf7ff7aa6fe",
+          "tree": "4bae78f65d9b38186de984039d7c3d8eb6571362",
+          "path": "proofs/mo-477844.lean",
+          "blob": "bc033dffcca55b97d552e7954fb817aaacfaaf98",
+          "mode": "new"
+        },
+        {
+          "pr": 63149,
+          "oid": "fcbd5d2bde39e7646f321f8c5f0b47e58335c3f4",
+          "head": "16dd0d65119eac485a66192938631feacab73557",
+          "parent": "f5e9c0059dd2e2927ae08b52b5e359c9fef14861",
+          "tree": "ff694ce2b6a00594b5aecdacde6d1dc16e1a9c9c",
+          "path": "proofs/Erdos142.erdos_142.variants.lower.R4.H1.R13.H3.R2.H1.lean",
+          "blob": "e7a133ec26c48d1d085fa6e194e0d12275aee4ab",
+          "mode": "new"
+        },
+        {
+          "pr": 63057,
+          "oid": "fbd6646e248172a2590e328fa0d9fd10b4b2f9ab",
+          "head": "204b68319ddcf6937e773b396ca0d66aeb5beaa9",
+          "parent": "fcbd5d2bde39e7646f321f8c5f0b47e58335c3f4",
+          "tree": "769f64ba4cd981523a83ced6bd4f1f6f59a0594d",
+          "path": "proofs/Erdos396.erdos_396.R2.H2.R1.H2.R2.H3.R3.H2.lean",
+          "blob": "14a159f05dc1a893ca756d8adb8a5b702923e249",
+          "mode": "new"
+        },
+        {
+          "pr": 63301,
+          "oid": "72bf6d092418a5635252acd5b6d4c4234367a2f0",
+          "head": "84832f79628dea2d865cf8860062d117b2711c26",
+          "parent": "fbd6646e248172a2590e328fa0d9fd10b4b2f9ab",
+          "tree": "6eb5a930810e14b048279b89b35b225cd83f99c5",
+          "path": "proofs/mo-173033.lean",
+          "blob": "9144f654f2dfb713ad11fe347317ef5c8fcd71e5",
+          "mode": "new"
+        },
+        {
+          "pr": 63193,
+          "oid": "3c49319c02fe08f8053b539093f22e993abf8277",
+          "head": "4e90f2c0fe1bca17239a24e71baf6e124ea3abb4",
+          "parent": "72bf6d092418a5635252acd5b6d4c4234367a2f0",
+          "tree": "6d0786a0406a5a5b7eba36cbe8696e58a002592c",
+          "path": "proofs/mo-57052.lean",
+          "blob": "27630db5f59297a22805f61590beae1b2f3126f3",
+          "mode": "new"
+        },
+        {
+          "pr": 63093,
+          "oid": "e8186d32b7dfb56fdcc957fe30d001e886238ebd",
+          "head": "71608408d321ef45e748c52a16848e2298acee72",
+          "parent": "3c49319c02fe08f8053b539093f22e993abf8277",
+          "tree": "e0a737f219222ef3e9ecb69e33c380f6a2262eb5",
+          "path": "proofs/Erdos396.erdos_396.R3.H2.R1.H2.R3.H3.R2.H1.lean",
+          "blob": "ec6d3186bcbf35700f98c684b88c0d6eb8d0e614",
+          "mode": "new"
+        },
+        {
+          "pr": 63355,
+          "oid": "5b292c65fa42679079c3e19dd3086dc8bfcaa7dd",
+          "head": "7632a72e040be64389fd8782bb7131dd8338ac5e",
+          "parent": "e8186d32b7dfb56fdcc957fe30d001e886238ebd",
+          "tree": "72a6638f0af4669c922b171aaa95a81ba9d7ff43",
+          "path": "proofs/mo-456021.lean",
+          "blob": "2662a94054a01bd62270d4bd995c92c276122d60",
+          "mode": "new"
+        },
+        {
+          "pr": 63513,
+          "oid": "7bdb5c3e77a504a48e979c99b425f1579997428e",
+          "head": "e07f14c186758eefc97b31b09c28e114975f2bd7",
+          "parent": "5b292c65fa42679079c3e19dd3086dc8bfcaa7dd",
+          "tree": "2ca97b0d348edacf01f3e94444170676fd13c2d0",
+          "path": "proofs/mo-466183.lean",
+          "blob": "8a2857f936ec85ce6944da1051b86f3aa63bc0d2",
+          "mode": "new"
+        },
+        {
+          "pr": 63454,
+          "oid": "8ea76e3f965e2b4988323b75fe7c10131c5dde93",
+          "head": "ffbe2b925f6f371404c72c1b26ea380aada1aa15",
+          "parent": "7bdb5c3e77a504a48e979c99b425f1579997428e",
+          "tree": "2f0c5b92fa3a953c121e40892e86ecd336b52d56",
+          "path": "proofs/Erdos142.erdos_142.variants.lower.R1.H2.R21.H3.R1.H1.lean",
+          "blob": "eba43c1a56079fb7991a6a198c601dd3c55817a7",
+          "mode": "new"
+        },
+        {
+          "pr": 63584,
+          "oid": "0d5b0f95ae04442cc61b0d81d4e85825f57bb55d",
+          "head": "e86a7d22877d0a0b302bf13edb76b1e89e25e970",
+          "parent": "8ea76e3f965e2b4988323b75fe7c10131c5dde93",
+          "tree": "aa71baf2cb9f775b22eaa720622ff18442b6f3be",
+          "path": "proofs/mo-330944.lean",
+          "blob": "4f00cde81c81d5e12ae76f2b4c44d00c2945bfd0",
+          "mode": "new"
+        },
+        {
+          "pr": 63446,
+          "oid": "8271b64589b79c1168662d18eebb6063b65dea65",
+          "head": "768982e514dec1f478f655852bbf707eac7f6356",
+          "parent": "0d5b0f95ae04442cc61b0d81d4e85825f57bb55d",
+          "tree": "6b664f0d143c259b72f02e1d849bff6c5426c9f3",
+          "path": "proofs/Erdos101.erdos_101.R2.H1.R1.H1.R1.H1.R1.H2.R1.H2.R1.H1.lean",
+          "blob": "1e07202d27a8187c2166139bf4e4e50d90c71b20",
+          "mode": "new"
+        },
+        {
+          "pr": 63518,
+          "oid": "c883f457aa028fd6312186940b021940b7adcd78",
+          "head": "a17fabf7e58e5f59d6f2b2ea433d86cb0ba474a0",
+          "parent": "8271b64589b79c1168662d18eebb6063b65dea65",
+          "tree": "c8193b4e7c8e62d4fec6fd9cf67cfdfa41ef6fb0",
+          "path": "proofs/mo-289690.lean",
+          "blob": "b5cc034701a172ff87c13ccf4b9edb6c1fc5caaf",
+          "mode": "new"
+        },
+        {
+          "pr": 62856,
+          "oid": "21edab69399a2c57b4f349ee628b86dc84cc46fa",
+          "head": "f94e6625f314ebb301ad76f28123679fad8a51d9",
+          "parent": "c883f457aa028fd6312186940b021940b7adcd78",
+          "tree": "005eec91327c52228f224defd8ce30af8ae11148",
+          "path": "proofs/Erdos101.erdos_101.R2.H1.R1.H1.R3.H2.R3.H3.R2.H1.lean",
+          "blob": "e8728512ca509977c0f2dd14705e286d1724cfe5",
+          "mode": "new"
+        },
+        {
+          "pr": 62967,
+          "oid": "ea249b028fa67babb8569530ed716d0d799935c0",
+          "head": "c1d9b1d13204e7b68223a423e7cc7b5e12e5db68",
+          "parent": "21edab69399a2c57b4f349ee628b86dc84cc46fa",
+          "tree": "b2ee540e0b70beadc266f2cdf1f170af073acc60",
+          "path": "proofs/Erdos396.erdos_396.R2.H2.R3.H2.R2.H3.R3.H1.lean",
+          "blob": "f51832b0e33ec8c1b4aff7f3747081203bbeb6a6",
+          "mode": "new"
+        }
+      ]
+    },
+    {
+      "before": "b1ccbb3978b9afebce6132e71158790c9fb627cd",
+      "after": "a572d582515fc15945671f2d0f880485591cbf05",
+      "time": "2026-11-29T07:41:56Z",
+      "members": [
+        {
+          "pr": 64276,
+          "oid": "8bd4484bb40f3839eeac4a21272cc31fd944d5de",
+          "head": "98303a5e0a0f13f30387aba4c15b0beb74791125",
+          "parent": "b1ccbb3978b9afebce6132e71158790c9fb627cd",
+          "tree": "9f16bf964844ac6ebeea478ffd1fb375093e2869",
+          "path": "reductions/Erdos142.erdos_142.variants.lower.R1.H2.R2.H1.R3.H2.R1.H2.R3.lean",
+          "blob": "ff513446504b0f8200abce3b8cbe217a06876654",
+          "mode": "new"
+        },
+        {
+          "pr": 64277,
+          "oid": "7875dd93dfed17abcde32d1cf7fcb4644c9a975c",
+          "head": "8450978d447f630c1ed66aa9fd42640a57f3f830",
+          "parent": "8bd4484bb40f3839eeac4a21272cc31fd944d5de",
+          "tree": "7d00bdd80149cae5ee14ad7bbc896e7a405b0bcf",
+          "path": "statements/oeis-a133501.lean",
+          "blob": "cd875b5d46bae3f9fc01bbf5ccf92c0726884305",
+          "mode": "new"
+        },
+        {
+          "pr": 64278,
+          "oid": "380cf12301b718e9dac530f2da86fc1f5c893ff1",
+          "head": "7d886661da2e6b5f4a8786941faad3838ec5e88c",
+          "parent": "7875dd93dfed17abcde32d1cf7fcb4644c9a975c",
+          "tree": "9b52812d4e218f2ad6549924496e3ada86bd1491",
+          "path": "proofs/Erdos677.erdos_677.R1.H2.lean",
+          "blob": "9caead4f4950da9a6e320a3208f10ac6346cb502",
+          "mode": "replace"
+        },
+        {
+          "pr": 64281,
+          "oid": "569cc2640c252fc0cb335ffd8e3a26ec6bfe6998",
+          "head": "6a961dcded5ba7119b7bfa9d77c8a8b2f44921dd",
+          "parent": "380cf12301b718e9dac530f2da86fc1f5c893ff1",
+          "tree": "9faa11ad0a18d30586af35a17b47d9fcd039fbee",
+          "path": "proofs/oeis-a320487.lean",
+          "blob": "ef5315eec4e23383298c6c411a6436743ce02203",
+          "mode": "new"
+        },
+        {
+          "pr": 64279,
+          "oid": "c2407144789b32c9349c425b7deb21e06e138aff",
+          "head": "dcf486c50b1b58e6263f85ec354e683502a1cd0e",
+          "parent": "569cc2640c252fc0cb335ffd8e3a26ec6bfe6998",
+          "tree": "9296ce916a4d5ad8c98980bb8291e340f84a9e21",
+          "path": "proofs/oeis-a160702.lean",
+          "blob": "8c4ee99eac7c987feb10832bbfa2006a511726b7",
+          "mode": "new"
+        },
+        {
+          "pr": 64280,
+          "oid": "e0f108ca3c92c1ae58d66b2f99c5b3c17e233326",
+          "head": "9315d5a980c2c835553a733d3e1f9ea81b60318a",
+          "parent": "c2407144789b32c9349c425b7deb21e06e138aff",
+          "tree": "25c99ade58c995d21d6ca88a0bd999888b980cd8",
+          "path": "proofs/arxiv-1804.09594.R1.H1.lean",
+          "blob": "d8549f40d1751b0fb3268c33fc67aa62d8aa8cc6",
+          "mode": "replace"
+        },
+        {
+          "pr": 64274,
+          "oid": "839486e91cc62039192bc7de135914f88e7aa5b4",
+          "head": "8a225074182383c12b6a7a2a454aaeebd494f03d",
+          "parent": "e0f108ca3c92c1ae58d66b2f99c5b3c17e233326",
+          "tree": "77e65cc732b1e1d72a3ba3b048630b7c174defa8",
+          "path": "reductions/Erdos101.erdos_101.R3.H2.R2.H2.R3.H2.R1.H3.R2.lean",
+          "blob": "ed8cf88854e8a9455436d596b2659d089b827302",
+          "mode": "new"
+        },
+        {
+          "pr": 64283,
+          "oid": "71530d0e09bd7497ccc9214c2ebd54548e046d36",
+          "head": "8f682407b872ec38bc8c132353cc11d006964b6b",
+          "parent": "839486e91cc62039192bc7de135914f88e7aa5b4",
+          "tree": "06f24b79f64a162fb87eabebd9596fe389a0aeca",
+          "path": "statements/oeis-a274397.lean",
+          "blob": "2ca83677045752c93c7b01149084d626ac1e68fd",
+          "mode": "new"
+        },
+        {
+          "pr": 64284,
+          "oid": "4c75eb24f203e481172acc81f4c6a3da6b972dd9",
+          "head": "d79a15a59f28e6d91ed52613cb4778c1177b85fa",
+          "parent": "71530d0e09bd7497ccc9214c2ebd54548e046d36",
+          "tree": "3007602468429ac38b0bee1d05ad20a33a65d19e",
+          "path": "reductions/Erdos1052.erdos_1052.R4.H1.R3.H3.R1.lean",
+          "blob": "5fd0aacec82c3a3040ea6b82efd42c41e38194f8",
+          "mode": "new"
+        },
+        {
+          "pr": 64290,
+          "oid": "64787fc3dc6f829c8c037255905a89daeb0ac426",
+          "head": "7fb9a5a42829998fd741f3ebb7c7ad6fe97354f2",
+          "parent": "4c75eb24f203e481172acc81f4c6a3da6b972dd9",
+          "tree": "00659ce9afe99ca86a0574444b77722aa03369c5",
+          "path": "reductions/Erdos142.erdos_142.variants.lower.R1.H2.R2.H1.R3.H2.R3.H2.R1.lean",
+          "blob": "1999e57b50e98ba4e51a3b2447f60ef1d0cdacbd",
+          "mode": "new"
+        },
+        {
+          "pr": 64287,
+          "oid": "7108345047c91cfed14bf4a9a7f14d08a05832df",
+          "head": "a4d05c88846267177ff89544a3a092a3798dbe3d",
+          "parent": "64787fc3dc6f829c8c037255905a89daeb0ac426",
+          "tree": "56c7495079183aaa87e8f13af8bd6008f5d40c8e",
+          "path": "statements/arxiv-1806.07720.lean",
+          "blob": "656de2fe6097a03b32c4a654ac7ba89e02ff76ac",
+          "mode": "new"
+        },
+        {
+          "pr": 64288,
+          "oid": "e5d05abc7c4415abd35cd8ef96b6a2ad55fb78bf",
+          "head": "e0bf406f4c8d8389d6f8cb1c9a2c6f6f39676f00",
+          "parent": "7108345047c91cfed14bf4a9a7f14d08a05832df",
+          "tree": "31cb366de3e3bdbc3aec106765117700c7720d2d",
+          "path": "statements/oeis-a309358.lean",
+          "blob": "0579f2af98fdbef1daee5940d7479707b941390a",
+          "mode": "new"
+        },
+        {
+          "pr": 64292,
+          "oid": "7d5d1347bae5e49ddbe4993065468446a2935e2a",
+          "head": "15ce4d178738dc8c44816aaf752c377fa5cb5165",
+          "parent": "e5d05abc7c4415abd35cd8ef96b6a2ad55fb78bf",
+          "tree": "867acb71c6c679ac5383bd889744604e73e1c108",
+          "path": "statements/oeis-a344162.lean",
+          "blob": "76dd84e633d643d5214c192ec51ce78fdb010832",
+          "mode": "new"
+        },
+        {
+          "pr": 64286,
+          "oid": "d7d3adf1e3b70f614c1808f219f5e68702827709",
+          "head": "1f8eb277427638f785fa9382de73f9145a06833a",
+          "parent": "7d5d1347bae5e49ddbe4993065468446a2935e2a",
+          "tree": "0391f636d05d3deeef682e188e0a04dfda6da5df",
+          "path": "reductions/Erdos396.erdos_396.R3.H2.R3.H2.R1.H2.R2.H2.R3.lean",
+          "blob": "faef86adba30e17fadf6d9e7f7a11ed390dcca0b",
+          "mode": "new"
+        },
+        {
+          "pr": 64269,
+          "oid": "a572d582515fc15945671f2d0f880485591cbf05",
+          "head": "197bcf2a84676a60f3d0e7a8bd4a7e55d6c448db",
+          "parent": "d7d3adf1e3b70f614c1808f219f5e68702827709",
+          "tree": "ca6f13bc954800d6a9f12919a586594e2a200c80",
+          "path": "statements/mo-115675.lean",
+          "blob": "2bd2b6b53e042c10941eedcd7bd1aabc399527ae",
+          "mode": "new"
+        }
+      ]
+    },
+    {
+      "before": "9fd57f7ae574d64660cf94b7844756f14d46e575",
+      "after": "40ac6e7caea7494bcb081d7086bb3e9489090d6a",
+      "time": "2026-11-29T07:42:37Z",
+      "members": [
+        {
+          "pr": 64318,
+          "oid": "6915b21b716c1b56cc4b85a14a6cefa9806ebddf",
+          "head": "09231f5a383d5682e5234f628d990800a3ed4e96",
+          "parent": "9fd57f7ae574d64660cf94b7844756f14d46e575",
+          "tree": "c9450a63aef20cd4828659857f8e5894dd89d35f",
+          "path": "reductions/Erdos142.erdos_142.variants.lower.R1.H2.R2.H1.R3.H2.R3.H2.R3.lean",
+          "blob": "df1e1d8fb7e5c8faa3ab95990ec518e8dc3c8ebb",
+          "mode": "new"
+        },
+        {
+          "pr": 64311,
+          "oid": "93576cbc6a4ef945f0fd741fb99b6d9e597d6621",
+          "head": "608bfd2927daae26a5f3b025ead44001365001bb",
+          "parent": "6915b21b716c1b56cc4b85a14a6cefa9806ebddf",
+          "tree": "bf55bd3d7e8be449b71e2fe3cb6e8733c08519a2",
+          "path": "statements/oeis-a265481.lean",
+          "blob": "2bbedf19a9d240bdc015d1e4e22ae27428552471",
+          "mode": "new"
+        },
+        {
+          "pr": 64316,
+          "oid": "0ece3681baf78b660175475afc7b562447f16ae2",
+          "head": "135e9f76e9a1b61b5a6ee58b1fad911dc22742a7",
+          "parent": "93576cbc6a4ef945f0fd741fb99b6d9e597d6621",
+          "tree": "efa73ef9f668606bd5de1a4f8cb246a9c9f816f7",
+          "path": "reductions/Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H2.R3.H1.R1.lean",
+          "blob": "b2138fe35e7d5ac8b82668b36e7e271208e95546",
+          "mode": "new"
+        },
+        {
+          "pr": 64314,
+          "oid": "c8e0adf099e4dc7065dbf2d52992731332b4d1f6",
+          "head": "a10d97a1dd8c6836b2265177688340c352b52d2c",
+          "parent": "0ece3681baf78b660175475afc7b562447f16ae2",
+          "tree": "211fe8691cb03afc79b3caf75fc3b7a229a96bc9",
+          "path": "proofs/Erdos1177.erdos_1177.parts.i.lean",
+          "blob": "ebcf665b19ff6e57cd862e942545b4a26fe199db",
+          "mode": "replace"
+        },
+        {
+          "pr": 64310,
+          "oid": "322a3dd30c56538a712db4a1c9b81173a5236978",
+          "head": "fca3516dbbdc3c0218a55507e32817c4f1ed4354",
+          "parent": "c8e0adf099e4dc7065dbf2d52992731332b4d1f6",
+          "tree": "039386b3b6fe6e8e0a2d2620e47961e82f3f2fbc",
+          "path": "proofs/Erdos101.erdos_101.R1.H1.R1.H2.R1.H2.R1.H2.R2.H3.lean",
+          "blob": "616e9342742ab6ae69ea137a9a6a0df6869dd394",
+          "mode": "new"
+        },
+        {
+          "pr": 64323,
+          "oid": "2c0d521c85af5bae8b1c87edaa5b1fbded23fd3d",
+          "head": "9d86af2f56e844608ebfc3dc054c332eb156d5d7",
+          "parent": "322a3dd30c56538a712db4a1c9b81173a5236978",
+          "tree": "5c95920ec4ff0023f725a921ea4abbefdc4cbc29",
+          "path": "reductions/Erdos142.erdos_142.variants.lower.R1.H2.R3.H1.R4.H2.R2.H2.R1.lean",
+          "blob": "2c21a18e77dabce3e9f33e8dd1102869968857b3",
+          "mode": "new"
+        },
+        {
+          "pr": 64322,
+          "oid": "793f705272676eb2d7db32dc22ba31edff70d743",
+          "head": "a889b1bc8ed438a35c54b41048a1d44ddd452710",
+          "parent": "2c0d521c85af5bae8b1c87edaa5b1fbded23fd3d",
+          "tree": "15100b59f2062675380d03f063708e4429613282",
+          "path": "proofs/Erdos101.erdos_101.R3.H2.R2.H2.R3.H2.R1.H2.lean",
+          "blob": "ee95e8f22f4ee208daa64840e034678e8f8fc949",
+          "mode": "replace"
+        },
+        {
+          "pr": 64321,
+          "oid": "1e4dd014429657064e249a6a469f2cbb540ce4cf",
+          "head": "dba41af5a1ba4a8a6d8e4e4f148fa08bbbfcf29d",
+          "parent": "793f705272676eb2d7db32dc22ba31edff70d743",
+          "tree": "5dd1a27c45e06a09ed95c018e03aa47c5e8d2627",
+          "path": "proofs/Erdos1177.erdos_1177.parts.iii.lean",
+          "blob": "68f3b40c5671292f5ebe18fc0eea56bae3bcba3e",
+          "mode": "replace"
+        },
+        {
+          "pr": 64327,
+          "oid": "e477397b5fb1a8b379c754a120750e544410e94f",
+          "head": "3c4330f32a0a0804e872a96b6c4e9953f623ef46",
+          "parent": "1e4dd014429657064e249a6a469f2cbb540ce4cf",
+          "tree": "fd9843bc940da805bb9ee38ca8a6355f749fccc2",
+          "path": "proofs/oeis-a245615.R1.H1.lean",
+          "blob": "eb5be0cbb1b2087156aae9b3573947b05de5a810",
+          "mode": "replace"
+        },
+        {
+          "pr": 64324,
+          "oid": "decfd91c8f60132059ddae116fe505ccf588a2f5",
+          "head": "a1021cd08a3fbb24e97055154732968f19c7bda0",
+          "parent": "e477397b5fb1a8b379c754a120750e544410e94f",
+          "tree": "24ec0b4593b1d8419e46d7f349d90b2172ec9cb9",
+          "path": "statements/oeis-a228993.lean",
+          "blob": "abaa403d3a33539c4a9e2b3492606371498a0546",
+          "mode": "new"
+        },
+        {
+          "pr": 64326,
+          "oid": "3420bc42a587fd0832f84cac68b1876dece63dd1",
+          "head": "d9cd266797f1974c0f87ae5511800815a8135593",
+          "parent": "decfd91c8f60132059ddae116fe505ccf588a2f5",
+          "tree": "1cba938ebf02113b213d4a4e4274c690a3c95692",
+          "path": "reductions/Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H1.R1.H2.R1.H2.R3.H3.R1.H4.R1.H4.R1.lean",
+          "blob": "bf7f664f38e84af3a9d59299d1d343780457f722",
+          "mode": "new"
+        },
+        {
+          "pr": 64333,
+          "oid": "0f38db1d6e96bfd7817385d60b61f54b4bd5a445",
+          "head": "e51f75e53b95425d239925ba958e791b544de6f7",
+          "parent": "3420bc42a587fd0832f84cac68b1876dece63dd1",
+          "tree": "cedd365688d774267220532ccde5caad5838c37e",
+          "path": "proofs/Erdos125.erdos_125.variants.zero_density.R1.H2.lean",
+          "blob": "16a84afb58a5215a5f41b1094df9d23c0d326cfa",
+          "mode": "replace"
+        },
+        {
+          "pr": 64332,
+          "oid": "58f22d9054d91883777cea2cc7b2e041ecd905bd",
+          "head": "41dd280e783056986118bcd2dd8d27b08f2d6d61",
+          "parent": "0f38db1d6e96bfd7817385d60b61f54b4bd5a445",
+          "tree": "8f2e034a479b4d8731996454ac3890cf308ab104",
+          "path": "proofs/oeis-a166268.lean",
+          "blob": "2c710e7e1964500c8dc93693b283ef43d181909c",
+          "mode": "new"
+        },
+        {
+          "pr": 64320,
+          "oid": "ff892193153f05d4d4d75d559dfb300c7ff0add4",
+          "head": "4e417847c547202b099371d516eba8bc3ba759ea",
+          "parent": "58f22d9054d91883777cea2cc7b2e041ecd905bd",
+          "tree": "567f66ac50a71e58d010b987d016bad556f2b272",
+          "path": "proofs/oeis-a280520.lean",
+          "blob": "ac7dafd91463a3d1e82bfb41b34c6bba41783890",
+          "mode": "new"
+        },
+        {
+          "pr": 64337,
+          "oid": "2702ce291d969560e7b145f5916fcb5815e95a93",
+          "head": "08fc7328e70f2be690a205d9fc50388cbc9f8215",
+          "parent": "ff892193153f05d4d4d75d559dfb300c7ff0add4",
+          "tree": "263e96cc923db642d06b738014d66a1f4d975265",
+          "path": "reductions/Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H1.R1.H2.R1.H2.R3.H3.R1.H4.R1.H3.R1.lean",
+          "blob": "9ea6250da821913a949e7490299fd6a7664b62fa",
+          "mode": "new"
+        },
+        {
+          "pr": 64339,
+          "oid": "4e33779e242b3dc4ffe2023c098b43494e3adea2",
+          "head": "420fd46cbe3e3759a573b50f495c7c7eb3b8b29f",
+          "parent": "2702ce291d969560e7b145f5916fcb5815e95a93",
+          "tree": "bc87f11dad31ca6a22214182d1a5b0065bb092fc",
+          "path": "statements/erdos-1188.lean",
+          "blob": "a9e50d6e3302b6516dbf44abd796d6749ed5df65",
+          "mode": "new"
+        },
+        {
+          "pr": 64340,
+          "oid": "29077e814579081515f37e3434fe0368f0de8c63",
+          "head": "c9bdc573e37dd00d78bbef263cbc23147a903553",
+          "parent": "4e33779e242b3dc4ffe2023c098b43494e3adea2",
+          "tree": "336e26c5f2b546c8bb376b790f1d02c0bc7fc02b",
+          "path": "reductions/Erdos142.erdos_142.variants.lower.R1.H2.R3.H1.R2.H1.R1.H1.R3.lean",
+          "blob": "89cd99b10c4611dee3a897ee4b5f9a4e39443951",
+          "mode": "new"
+        },
+        {
+          "pr": 64336,
+          "oid": "ba947b4fcfd744e7b1469cfaaa8b5a0e75625ca3",
+          "head": "b43fa4b7366a660d64fab6927211c3d02adeadcc",
+          "parent": "29077e814579081515f37e3434fe0368f0de8c63",
+          "tree": "d2f0837dd7f76aaa54283fe78f9363b9b54a5ca0",
+          "path": "reductions/Erdos1052.erdos_1052.R1.H2.R6.H2.R1.lean",
+          "blob": "bc108738a030d091dd399116d5ff985ea2e3a476",
+          "mode": "new"
+        },
+        {
+          "pr": 64341,
+          "oid": "40ac6e7caea7494bcb081d7086bb3e9489090d6a",
+          "head": "40973c44618f553df540c70f51f402db5d9ebe00",
+          "parent": "ba947b4fcfd744e7b1469cfaaa8b5a0e75625ca3",
+          "tree": "66452ea5a64652646e745c7f257c164e27da54e9",
+          "path": "reductions/Erdos1160.erdos_1160.variants.sum.R3.H1.R1.H3.R3.H2.R1.H1.R1.lean",
+          "blob": "71f89bb85b92962f7f563d75b5693e4108511400",
+          "mode": "new"
+        }
+      ]
+    },
+    {
+      "before": "d7fed6d475866558436a428ad59893ef76251fae",
+      "after": "826c0987876a667b82a33b3f62a93bef45b15719",
+      "time": "2026-11-29T07:43:24Z",
+      "members": [
+        {
+          "pr": 64349,
+          "oid": "cdc34cf4933b5daf031496fb18905108b84aff1d",
+          "head": "6a107cee83a737effe1bd153f1c223764c9e3e0d",
+          "parent": "d7fed6d475866558436a428ad59893ef76251fae",
+          "tree": "8e6670a391cb2c6142a0505c850c9077dbf93163",
+          "path": "proofs/Erdos556.erdos_556.variants.benevides_skokan_large_even.R2.H1.R1.H1.lean",
+          "blob": "92955644a5c3ceb15f22a900d1643d689203ef5f",
+          "mode": "new"
+        },
+        {
+          "pr": 64366,
+          "oid": "a836d59efbadd5c10933400ff96398db8d89482f",
+          "head": "728bd01414c7e06182bfdedd5d96aca41276f4a3",
+          "parent": "cdc34cf4933b5daf031496fb18905108b84aff1d",
+          "tree": "c2964fb0f701557ab33f1d48a2c21e04b8abc464",
+          "path": "reductions/Erdos1052.erdos_1052.R4.H1.R3.H2.R1.lean",
+          "blob": "158e833b1afe1d8ea5bae6b94c052be2dc178b0d",
+          "mode": "new"
+        },
+        {
+          "pr": 64363,
+          "oid": "815ec90808e10647db5e30e2fd5fdaae4f444829",
+          "head": "20074763194899ce64a89c024da5054aede227f8",
+          "parent": "a836d59efbadd5c10933400ff96398db8d89482f",
+          "tree": "981736553a71810c3c071646ca4fda77f23b23fe",
+          "path": "proofs/oeis-a245871.lean",
+          "blob": "33f928e9a5e9fcdd5a4fa1dff67544b18611730b",
+          "mode": "replace"
+        },
+        {
+          "pr": 64362,
+          "oid": "3327a986998a1e328c45259d1078cb86d376c6ab",
+          "head": "17b23c9ed3076538b32fc7448224324a419104d1",
+          "parent": "815ec90808e10647db5e30e2fd5fdaae4f444829",
+          "tree": "e5001c5781e1cc348d4a73248346b6f1fb01fec8",
+          "path": "proofs/Erdos18.erdos_18a.R1.H1.lean",
+          "blob": "d83bb16603dc35cabb9de4b49d94d6c0205623ce",
+          "mode": "replace"
+        },
+        {
+          "pr": 64382,
+          "oid": "799a91d2eb5436221c56298ab7e34dbc0e88af0b",
+          "head": "6318c45da491598aa4589f6feb65fc7d3dab0f2d",
+          "parent": "3327a986998a1e328c45259d1078cb86d376c6ab",
+          "tree": "4935d5a7d12f1ca3d7aaebd985af59f1f3f82c01",
+          "path": "reductions/Erdos1052.erdos_1052.R2.H2.R3.H2.R3.H2.R1.H2.R1.H1.R1.lean",
+          "blob": "f78310087f1f4fa172414bcebaa917a00d95601d",
+          "mode": "new"
+        },
+        {
+          "pr": 64372,
+          "oid": "0bd22dd7d4d070fe7955a892455deb4db63ce703",
+          "head": "0be1515109043ae9282e25349e1ad265e33395f5",
+          "parent": "799a91d2eb5436221c56298ab7e34dbc0e88af0b",
+          "tree": "7bdc2f72d70541187bea97c54bb07d929ca1828d",
+          "path": "proofs/Erdos244.erdos_244.variants.Romanoff.R1.H2.lean",
+          "blob": "452c81b5cc73c27fc1be8a6d67d8557de4d6fe8a",
+          "mode": "replace"
+        },
+        {
+          "pr": 64373,
+          "oid": "58aed65be15c33e0069cec18a3bf8a7b7f727b6f",
+          "head": "f5d09c39e24fa8a72d7fc587a6e6fd06f4879b21",
+          "parent": "0bd22dd7d4d070fe7955a892455deb4db63ce703",
+          "tree": "b6f6c5cde048169674d8b6f5cace08fdfdffc554",
+          "path": "statements/oeis-a259940.lean",
+          "blob": "d5d849422840711a4f916900cc17154c01b14a11",
+          "mode": "new"
+        },
+        {
+          "pr": 64375,
+          "oid": "483a257752104c74847fb8b2adb2d9cefed792d1",
+          "head": "0fc9666e7af05833e25149941156b9cda98643f1",
+          "parent": "58aed65be15c33e0069cec18a3bf8a7b7f727b6f",
+          "tree": "683dbce11637c5b738cb6c2432225b5a279f8622",
+          "path": "statements/oeis-a222566.lean",
+          "blob": "d2e5bcc9d6b3bbc5cccbbcca1d14c62bb06c9de0",
+          "mode": "new"
+        },
+        {
+          "pr": 64379,
+          "oid": "f5710fbafc195aa2c5f4031d25f1568b0f0e957b",
+          "head": "40bae1efeb6270fc7cb194baee3dfcc151822e1a",
+          "parent": "483a257752104c74847fb8b2adb2d9cefed792d1",
+          "tree": "ca01d9d18f39f74b70d4c8db0645e5b4acc3636b",
+          "path": "statements/oeis-a190918.lean",
+          "blob": "9522a3b9b174c33e47469cf43b7cfbef62aee952",
+          "mode": "new"
+        },
+        {
+          "pr": 64384,
+          "oid": "20a9af3293153b040f1ea81e2ca62f6c4cb077af",
+          "head": "00680118a695b74e8f7827b2e51c4a0ead3c4ace",
+          "parent": "f5710fbafc195aa2c5f4031d25f1568b0f0e957b",
+          "tree": "41a1044c08c292fa3b5beda22496a5c4d625d387",
+          "path": "proofs/Erdos270.erdos_270.variants.monotone.R2.H1.lean",
+          "blob": "80116b7a4becdfc0788f99152934618182041204",
+          "mode": "replace"
+        },
+        {
+          "pr": 64371,
+          "oid": "08c66a8ff85ee38d8119988d25a1a23f5d9f623d",
+          "head": "4430fa79e29bc7110c07b253510042edc4ea1040",
+          "parent": "20a9af3293153b040f1ea81e2ca62f6c4cb077af",
+          "tree": "bf3d2734e072b89e604fee4cf890f7e0b444b472",
+          "path": "proofs/Erdos101.erdos_101.R1.H1.R1.H2.R1.H2.R1.H2.R3.H3.lean",
+          "blob": "71d93a150f472d1b57b6727850a8d3a305cc5eb0",
+          "mode": "new"
+        },
+        {
+          "pr": 64376,
+          "oid": "826c0987876a667b82a33b3f62a93bef45b15719",
+          "head": "d6066d828d0a81cd56e8037eed4b18b6e75100f8",
+          "parent": "08c66a8ff85ee38d8119988d25a1a23f5d9f623d",
+          "tree": "b51de1ee01d81efd3998cb432bd10119941ae0ce",
+          "path": "statements/oeis-a260965.lean",
+          "blob": "37a27d3c0e10e62d91e3eb87a873f886dacd0aa7",
+          "mode": "new"
+        }
+      ]
+    },
+    {
+      "before": "826c0987876a667b82a33b3f62a93bef45b15719",
+      "after": "241db73dbd5194ff46ccb551cf721d08d7101126",
+      "time": "2026-11-29T07:43:44Z",
+      "members": [
+        {
+          "pr": 64385,
+          "oid": "a116a606260587cde25bd297938834f8a6fe515d",
+          "head": "ee85a3fe7b7afd7d4a95d8cad153a5478588d187",
+          "parent": "826c0987876a667b82a33b3f62a93bef45b15719",
+          "tree": "087bb1ca8e3d62da88a2049ba02ca23a433ef656",
+          "path": "statements/oeis-a094739.lean",
+          "blob": "dfc8a5bbafc69420b63de174ac306e76d1db86a5",
+          "mode": "new"
+        },
+        {
+          "pr": 64387,
+          "oid": "fd49f582bedf373dd3c693a63a90654ba3c4d106",
+          "head": "c38ae67a5f2048a1f019fd39708a1c77c917ee9f",
+          "parent": "a116a606260587cde25bd297938834f8a6fe515d",
+          "tree": "6fc93e8b94ef01453d813570423fac036f03a24a",
+          "path": "statements/oeis-a284918.lean",
+          "blob": "d725156719ff7192082405ef8c63fc0de8105fb7",
+          "mode": "new"
+        },
+        {
+          "pr": 64388,
+          "oid": "6e7c71713c21b0cfbb8d05db8a08271b9b35704a",
+          "head": "a04612c0402fdc825845d17a606c5f0ebc6499b7",
+          "parent": "fd49f582bedf373dd3c693a63a90654ba3c4d106",
+          "tree": "54a4c06cb6e0ec57ca220ab3e36f5a4a09f17ae9",
+          "path": "reductions/Erdos142.erdos_142.variants.lower.R1.H2.R3.H1.R4.H2.R2.H2.R2.lean",
+          "blob": "55c21e1b52a83f2b6c0bb0a43ccd9dcafaa1d252",
+          "mode": "new"
+        },
+        {
+          "pr": 64390,
+          "oid": "d872d9966fef2171c3692bf52783da8563581389",
+          "head": "3fca1d071ab3f3c35f78032a06bafaa813ab835d",
+          "parent": "6e7c71713c21b0cfbb8d05db8a08271b9b35704a",
+          "tree": "c6927422ed4fecb9b87db352b40109cc1cb3c5e1",
+          "path": "reductions/Erdos396.erdos_396.R1.H2.R3.H2.R1.H2.R1.H3.R1.H2.R1.lean",
+          "blob": "362493f43f5b6563d93934551b3b5003ccf86fd5",
+          "mode": "new"
+        },
+        {
+          "pr": 64386,
+          "oid": "69bc87154e155e1553423a13970d210648ac3baa",
+          "head": "19738204e5f828b8915709ac458f051f68c6dae4",
+          "parent": "d872d9966fef2171c3692bf52783da8563581389",
+          "tree": "67870f9b25d0aa6db0e5844d774df3678a3685e3",
+          "path": "reductions/opg-the-crossing-number-of-the-complete-bipartite-graph.R1.lean",
+          "blob": "de73b200323b56df876064bf8b837fc7208c5e25",
+          "mode": "new"
+        },
+        {
+          "pr": 64389,
+          "oid": "1888053cdccb7568a5208c5e8aa71b356c7b3666",
+          "head": "00f2084006265cfc7aac9609304458900b8e4188",
+          "parent": "69bc87154e155e1553423a13970d210648ac3baa",
+          "tree": "b343de646ec0d3b0382e380df2cee8dc439aa4bd",
+          "path": "statements/oeis-a361747.lean",
+          "blob": "db7a722015b038d32a99f578e64a40b83e166c85",
+          "mode": "new"
+        },
+        {
+          "pr": 64391,
+          "oid": "0017644c14b16dac59c44dd331039e7a74ae634f",
+          "head": "f99e539ef14e3a6842bf8f3fe69f5defb3df00cc",
+          "parent": "1888053cdccb7568a5208c5e8aa71b356c7b3666",
+          "tree": "a5a78da6171dccee1f063324cfb4643c5b36b867",
+          "path": "reductions/Erdos142.erdos_142.variants.lower.R2.H1.R1.H2.R1.H1.R4.H1.R2.H2.R1.lean",
+          "blob": "8091b5ac78f3242dcb4ac1f06111b1809181a107",
+          "mode": "new"
+        },
+        {
+          "pr": 62673,
+          "oid": "9c46039ccb01525e8a3bfc0daa877dc9c12a2fb7",
+          "head": "e3b5eebdcc867865787f2f9893b11d613f72aeaa",
+          "parent": "0017644c14b16dac59c44dd331039e7a74ae634f",
+          "tree": "6817a799a1ad5a8b78659397a8986f63ad5403e5",
+          "path": "proofs/Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H1.R1.H2.R1.H2.R1.H3.R1.H2.R1.H4.R1.H1.lean",
+          "blob": "ff04054ad95febbd15c60609bdc57143b375e4b7",
+          "mode": "new"
+        },
+        {
+          "pr": 64374,
+          "oid": "dc79833da6575c5c34ee4453bbff6a271ea31cce",
+          "head": "67f307a965d4f855a308d20a469bb3c705e26e1c",
+          "parent": "9c46039ccb01525e8a3bfc0daa877dc9c12a2fb7",
+          "tree": "289fcd9925ab55c44442ac19a14beab8ea04acf6",
+          "path": "proofs/WrittenOnTheWallII.Test.C6_cvetkovic.lean",
+          "blob": "203a066d987c59db3bba6a867692be39b6f822e1",
+          "mode": "replace"
+        },
+        {
+          "pr": 64394,
+          "oid": "0a463cfab3cef2b1d20d50c20913e6fe9a7c07fe",
+          "head": "f860b27ff749fc54c86765f324f4f108a225066b",
+          "parent": "dc79833da6575c5c34ee4453bbff6a271ea31cce",
+          "tree": "1b248719ddbabf7f78d15b9b7bf3b17547e83f07",
+          "path": "reductions/Erdos142.erdos_142.variants.lower.R40.H2.R1.lean",
+          "blob": "241e4a4a347a5de97c74131e13be07f00ed02aa1",
+          "mode": "new"
+        },
+        {
+          "pr": 64396,
+          "oid": "72d46329b47acc7493e1f5a2991d789d6b3fc771",
+          "head": "75f2c99b2468c82fd69d389822869be6fbdf1cc8",
+          "parent": "0a463cfab3cef2b1d20d50c20913e6fe9a7c07fe",
+          "tree": "62f85f0146fcb397567d04397f432b7ba0cda714",
+          "path": "statements/mo-157561.lean",
+          "blob": "91ae10201860b1130e583b1a60a9b8e16469dbb7",
+          "mode": "new"
+        },
+        {
+          "pr": 64395,
+          "oid": "09ccd0c94e99b4689eb3438bd57109dfd67d7f2f",
+          "head": "6378048936076ddad5b00a895b69486b032df0d4",
+          "parent": "72d46329b47acc7493e1f5a2991d789d6b3fc771",
+          "tree": "31edabcbcce17e6a18c7a371eaa689a559cf4df1",
+          "path": "statements/oeis-a352542.lean",
+          "blob": "d5c26f8483ef433e0270dbed56221faed8bfe6f8",
+          "mode": "new"
+        },
+        {
+          "pr": 64393,
+          "oid": "5ef516735ea7e35438c8df0feaa5a05fdfab23d2",
+          "head": "de82b719bbf25b4f3c14c4fa07bf4bf438e5f7d9",
+          "parent": "09ccd0c94e99b4689eb3438bd57109dfd67d7f2f",
+          "tree": "9c6f522d9d66195e0c2d36730272e4659ea2ee93",
+          "path": "proofs/Erdos105.erdos_105.variants.hickerson.lean",
+          "blob": "dd1bbf7e7410a390fc664ec5cc7fab5dbfdce78a",
+          "mode": "replace"
+        },
+        {
+          "pr": 64398,
+          "oid": "209c18b1c7e01d3cd798417ac343e3ef926fd2d5",
+          "head": "90f798fbfe026cfebeca7daf381595401049c1b0",
+          "parent": "5ef516735ea7e35438c8df0feaa5a05fdfab23d2",
+          "tree": "02c434a0b81c6bc1cd996c851265c43d29e8b99c",
+          "path": "proofs/Erdos28.erdos_28.R1.H1.R1.H1.lean",
+          "blob": "0de242f3720d9cc4ea4fb5f93ed4c899d8a73a5f",
+          "mode": "replace"
+        },
+        {
+          "pr": 64392,
+          "oid": "241db73dbd5194ff46ccb551cf721d08d7101126",
+          "head": "cff836e9b60feda9199421bdb39c8523e467fb72",
+          "parent": "209c18b1c7e01d3cd798417ac343e3ef926fd2d5",
+          "tree": "20f47633e8819b7bb26f565a10a199cf9f0a5157",
+          "path": "reductions/OeisA229969.conjecture_1.R1.lean",
+          "blob": "905194853265cab6b33311560ca0d5c933f357b2",
+          "mode": "new"
+        }
+      ]
+    }
+  ]
+}
