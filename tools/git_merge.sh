@@ -175,6 +175,37 @@ try_filtered_group() {
   BUILDER=filtered
 }
 
+# Replay only. Each request keeps its checked-out objects until the leader
+# publishes a receipt. Expose these objects to an isolated writer for this push.
+try_slot_objects() {
+  local request pr head path mode pid title src pin pair
+  local -a refnames=() expected=()
+  slot_objects="$MYREPO/objects"
+  for request in "${REQS[@]}"; do
+    IFS=$'\t' read -r pr head path mode pid title src < "$Q/req/$request" || return 1
+    [[ $pr =~ ^[1-9][0-9]*$ && $head =~ ^[0-9a-f]{40}$ && $src == "$GITHUB_WORKSPACE"/base_*/.git && -d $src/objects ]] || return 1
+    refnames+=("refs/pull/$pr/head"); expected+=("$head"$'\t'"refs/pull/$pr/head")
+    slot_objects="${slot_objects}:$src/objects"
+  done
+  $G ls-remote origin "${refnames[@]}" > gm_remote_heads || return 1
+  for pair in "${expected[@]}"; do grep -Fqx "$pair" gm_remote_heads || return 1; done
+  $G fetch -q --depth=1 --no-tags origin "+refs/heads/main:refs/oma/main" || return 1
+  MAIN=$($G rev-parse refs/oma/main) || return 1
+  git init -q --bare "$stage" || return 1
+  git --git-dir="$stage" config include.path "$MYREPO/config" || return 1
+  # Main and all submitted heads are already on the receiver. Describe their
+  # commit boundaries just as a depth-one fetch of these same refs would.
+  { echo "$MAIN"; cut -f1 gm_remote_heads; } | sort -u > "$stage/shallow" || return 1
+  {
+    printf 'update refs/oma/main %s\n' "$MAIN"
+    while IFS=$'\t' read -r head pin; do printf 'update %s %s\n' "$pin" "$head"; done < gm_remote_heads
+  } | GIT_ALTERNATE_OBJECT_DIRECTORIES="$slot_objects" git --git-dir="$stage" update-ref --stdin || return 1
+  T1=$(date +%s.%N)
+  GIT_DIR="$stage" GIT_ALTERNATE_OBJECT_DIRECTORIES="$slot_objects" try_group_build || return 1
+  push_context=(--no-lazy-fetch --git-dir="$stage")
+  BUILDER=slots
+}
+
 prepare_group() {
   HEADS=(); LOCAL=()
   for R in "${REQS[@]}"; do
@@ -203,6 +234,7 @@ prepare_group() {
 lead() {
   local TRY REQS R P H F M PID B64 SRC MAIN TIP C TREE CHANGES RES OUT HEADS INDEX_TIP BUILDER N=0 IDX="$PWD/gm_index_lead"
   local stage="$PWD/gm-filtered.git" transfer_note="" full_retry=0
+  local slot_objects=""
   local -a push_context=()
   find "$Q/res" -type f -mmin +30 -delete 2>/dev/null   # results nobody came back for
   for TRY in 1 2 3 4 5 6 7 8 9 10; do
@@ -216,7 +248,9 @@ lead() {
     # main and every head not here yet, in one fetch
     T0=$(date +%s.%N)
     push_context=(); transfer_note=""
-    if (( full_retry )) || ! try_filtered_group; then prepare_group || { sleep 5; continue; }; fi
+    if [[ ${MEASURE_SLOT_STORE:-0} == 1 ]]; then
+      try_slot_objects || { echo "cannot build from submitted slot objects" >&2; return 1; }
+    elif (( full_retry )) || ! try_filtered_group; then prepare_group || { sleep 5; continue; }; fi
     T2=$(date +%s.%N)
     if [ "$TIP" != "$MAIN" ]; then
       # push.negotiate: find what GitHub already has through the fetch protocol, which sees refs/pull/*, so the heads'
@@ -231,6 +265,7 @@ lead() {
         done
         push_env+=("GIT_ALTERNATE_OBJECT_DIRECTORIES=$sources")
       fi
+      if [[ $BUILDER == slots ]]; then push_env+=("GIT_ALTERNATE_OBJECT_DIRECTORIES=$slot_objects"); fi
       if OUT=$(env "${push_env[@]}" $G "${push_context[@]}" -c push.negotiate=true push -q origin "$TIP:refs/heads/main" 2>&1); then
         N=$(grep -c $'\tOK\t' gm_results)
         echo "group commit: $N merges in one push ($TIP) fetch=$(echo "$T1 - $T0" | bc)s build=$(echo "$T2 - $T1" | bc)s push=$(echo "$(date +%s.%N) - $T2" | bc)s builder=$BUILDER$transfer_note" >&2
