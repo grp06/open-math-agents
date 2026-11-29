@@ -12,7 +12,7 @@ source startup; [[ $SERIAL_GREEN == "$1" ]] || exit 1
 mapfile -t QL < queue.tsv
 sync_slot() { :; }
 verdict() {
-  python3 -B "$ROOT/base/diagnostics/bench_dispatch.py" worker "$ROOT" "$6" "$1" "${8##*#}" "$2" || touch worker_failed
+  python3 -B "$ROOT/base/diagnostics/bench_dispatch.py" worker "$ROOT" "$(( $6 - 1 ))" "$1" "${8##*#}" "$2" || touch worker_failed
 }
 while (( QI < ${#QL[@]} )); do
   NOW=$(date +%s)
