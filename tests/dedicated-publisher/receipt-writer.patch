@@ -1,0 +1,19 @@
+--- a/tools/group_receipt.py
++++ b/tools/group_receipt.py
+@@ -59,11 +59,14 @@
+     if previous is not None:
+         git(repo, 'fetch', '-q', '--no-tags', '--no-write-fetch-head', '--depth=1', 'origin', REF)
+         git(repo, 'cat-file', '-e', previous + '^{commit}')
++    print(write_receipt(repo, main, tip, members, previous))
++
++
++def write_receipt(repo, main, tip, members, previous):
+     body = json.dumps(dict(version=1, base=main, tip=tip, members=members), separators=(',', ':'))
+     blob = git(repo, 'hash-object', '-w', '--stdin', data=body.encode('ascii')).strip()
+     tree = git(repo, 'mktree', data=b'100644 blob ' + blob + b'\tgroup.json\n').decode('ascii').strip()
+     parents = ['-p', previous] if previous is not None else []
+-    receipt = git(repo, *IDENTITY, 'commit-tree', tree, *parents, '-m', 'Merger writer receipt').decode('ascii').strip()
+-    print(receipt)
++    return git(repo, *IDENTITY, 'commit-tree', tree, *parents, '-m', 'Merger writer receipt').decode('ascii').strip()
+ 
+ 
