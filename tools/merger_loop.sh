@@ -210,7 +210,7 @@ LAST_STATE=0
 JQ_RUN='[.id, .head_sha, .run_attempt, .html_url, .updated_at, (.conclusion // ""), (.display_title // "")] | @tsv'
 remaining() { gh api rate_limit --jq '"\(.resources.core.remaining) \(.resources.core.reset)"' 2>/dev/null || echo "999 0"; }
 budget() {  # never let the repository run dry: other jobs (checks, deploys) need the API too; GraphQL is checked too
-  local rem reset grem greset limit; read -r rem reset grem greset limit < <(gh api rate_limit --jq '"\(.resources.core.remaining) \(.resources.core.reset) \(.resources.graphql.remaining) \(.resources.graphql.reset) \(.resources.core.limit)"' 2>/dev/null || echo "999 0 999 0 0")
+  local rem reset grem greset limit glimit gused; read -r rem reset grem greset limit glimit gused < <(gh api rate_limit --jq '"\(.resources.core.remaining) \(.resources.core.reset) \(.resources.graphql.remaining) \(.resources.graphql.reset) \(.resources.core.limit) \(.resources.graphql.limit) \(.resources.graphql.used)"' 2>/dev/null || echo "999 0 999 0 0")
   local NOWB TARGET_SLOTS CAP=$SLOTS disk_ok=0 free
   NOWB=$(date -u +%s); review_worker_target "$NOWB"
   echo "$(date -u +%H:%M:%S) budget ($([ -s "$OMA_TOKEN_FILE" ] && echo "App token" || echo GITHUB_TOKEN), limit ${limit:-0}): core $rem, graphql $grem, queue $(wc -l < "$ROOT/queue.tsv"), busy $(cat "$ROOT/busy" 2>/dev/null || echo ?)/$TARGET_SLOTS" >> "$ROOT/merger_out.txt"
@@ -228,15 +228,25 @@ budget() {  # never let the repository run dry: other jobs (checks, deploys) nee
   rm -f "$ROOT/budget_low"
   # Spread the budget over the hour: from the burn since the last look, the slots the dispatcher may use until the
   # reset (all of them while the budget lasts at the current pace; fewer, down to 2, when it would run out first).
-  local WINDOW_KEY="" policy="$ROOT/base/.github/merger-budget-windows" mode="" until="" extra="" generation=""
+  local WINDOW_KEY="" policy="$ROOT/base/.github/merger-budget-windows" mode="" until="" extra="" generation="" idle_graphql=0
   if (( TARGET_SLOTS > SLOTS )) && [[ -r "$policy" ]] &&
-      read -r mode until extra < "$policy" && [[ ( $mode == use || $mode == warm ) && -z $extra && $until =~ ^[1-9][0-9]{9}$ ]] &&
+      read -r mode until extra < "$policy" && [[ ( $mode == use || $mode == warm || $mode == idle ) && -z $extra && $until =~ ^[1-9][0-9]{9}$ ]] &&
       (( NOWB < until )); then
     # Never use an older credential's readings or keep a grant across an API error.
     if [[ -s "$OMA_TOKEN_FILE" ]]; then generation=$(stat -c %i "$OMA_TOKEN_FILE" 2>/dev/null) || generation=""; fi
+    if [[ $mode == idle ]] &&
+        { ! [[ $glimit =~ ^[1-9][0-9]*$ && $gused =~ ^(0|[1-9][0-9]*)$ && $grem =~ ^(0|[1-9][0-9]*)$ ]] ||
+          (( grem + gused != glimit )); }; then generation=""; fi
     if [[ -n $generation && ${limit:-} =~ ^[1-9][0-9]*$ ]] &&
         (( reset > NOWB && greset > NOWB && rem <= limit )); then
       WINDOW_KEY="$generation.$limit.$reset.$greset"
+      # GitHub reports roughly now + 1 hour on each read of an unused
+      # GraphQL bucket. The REST reset still identifies the spending window.
+      if [[ $mode == idle && $gused == 0 && $glimit == "$grem" && $glimit =~ ^[1-9][0-9]*$ ]] &&
+          (( grem >= 60 && greset - NOWB >= 3585 && greset - NOWB <= 3615 )); then
+        WINDOW_KEY="$generation.$limit.$reset.idle.$glimit"
+        idle_graphql=1
+      fi
       restore_budget_window
     else
       WINDOW_TIME=(); WINDOW_REM=(); WINDOW_BURN=(); WINDOW_CAP=()
@@ -264,10 +274,10 @@ budget() {  # never let the repository run dry: other jobs (checks, deploys) nee
         if (( occupied >= SLOTS )); then
           measured=$(( occupied < TARGET_SLOTS ? occupied : TARGET_SLOTS ))
           CAP=$TARGET_SLOTS
-          if [[ $mode == warm && -n $WINDOW_KEY ]]; then
+          if [[ ( $mode == warm || $mode == idle ) && -n $WINDOW_KEY ]]; then
             WARM_POOL=$warm_key; WARM_SEEN=$NOWB
           fi
-        elif [[ $mode == warm && -n $WINDOW_KEY && ${WARM_POOL:-} == "$warm_key" ]] &&
+        elif [[ ( $mode == warm || $mode == idle ) && -n $WINDOW_KEY && ${WARM_POOL:-} == "$warm_key" ]] &&
             (( NOWB - WARM_SEEN <= 120 && 4 * occupied >= 3 * SLOTS && raw_burn > 0 )); then
           # A completed group frees several workers together. Only extend from
           # their lower actual occupancy if both burn rates fund the full target.
@@ -280,7 +290,7 @@ budget() {  # never let the repository run dry: other jobs (checks, deploys) nee
     fi
     # A nonadjacent pair may authorize more work only on a measured decrement.
     # Use the higher of its immediate and smoothed rates for this grant.
-    if [[ -n $WINDOW_KEY && $WINDOW_KEY != "${LAST_WINDOW_KEY:-}" ]]; then
+    if [[ -n $WINDOW_KEY && ( $WINDOW_KEY != "${LAST_WINDOW_KEY:-}" || $idle_graphql == 1 ) ]]; then
       (( raw_burn > 0 )) || CAP=$SLOTS
       (( raw_burn <= BURN )) || BURN=$raw_burn
     fi
