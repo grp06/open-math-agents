@@ -1,0 +1,44 @@
+[
+  {
+    "pr": 78610,
+    "head": "7d4f18388c77c7e6cbfed8359a1004566807396e",
+    "path": "proofs/oeis-a104230.lean",
+    "blob": "5778cfe65ab1ec8057638003e21ce956b6ff1166",
+    "parent": "statements/oeis-a104230.lean"
+  },
+  {
+    "pr": 80019,
+    "head": "70aa095eca89231d2c69a3d70a583938fcfa8fce",
+    "path": "proofs/oeis-a208060.lean",
+    "blob": "82f52d6762279fc444af0609753352397292030c",
+    "parent": "statements/oeis-a208060.lean"
+  },
+  {
+    "pr": 80896,
+    "head": "ccef93a5e6ad945a2670bd9a21d3f8fda6ed5cdc",
+    "path": "proofs/oeis-a357448.lean",
+    "blob": "f5fe4b750f0a2864a3af96682b711f5f0d22fba4",
+    "parent": "statements/oeis-a357448.lean"
+  },
+  {
+    "pr": 85648,
+    "head": "5163f151a19dc43ee8247672585dac583793fba4",
+    "path": "proofs/oeis-a246512.lean",
+    "blob": "0baa33541c718d0b25724df1612766fc1ecde3f0",
+    "parent": "statements/oeis-a246512.lean"
+  },
+  {
+    "pr": 86859,
+    "head": "0610c7203440cb9f02173180580cbb5256ef7285",
+    "path": "proofs/Erdos396.erdos_396.R3.H2.R3.H2.R1.H2.R4.H1.lean",
+    "blob": "92058ca763f27f775fe5942a5894d8ee55439e90",
+    "parent": "reductions/Erdos396.erdos_396.R3.H2.R3.H2.R1.H2.R4.lean"
+  },
+  {
+    "pr": 87022,
+    "head": "f0f26e43fc446e386a54c982ce1467edb23e5574",
+    "path": "proofs/arxiv-1801.02370.lean",
+    "blob": "e38d6882b422724d00ee60a47e0cd9f9cb2a34dc",
+    "parent": "statements/arxiv-1801.02370.lean"
+  }
+]
