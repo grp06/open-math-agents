@@ -47,6 +47,24 @@ app_token() {  # mint an installation token for this repository from the App's k
   return 0
 }
 app_token
+# GitHub's job timeout includes standby. The shell keeps its PID across an exec
+# reload, including a reload from a version that did not export the job start.
+if [ -z "${MERGER_JOB_START:-}" ]; then
+  MERGER_JOB_START=$(date -u +%s)
+  STEP_AGE=$(ps -o etimes= -p "$$" 2>/dev/null | tr -d ' ')
+  if [[ "$STEP_AGE" =~ ^[0-9]+$ ]]; then MERGER_JOB_START=$(( MERGER_JOB_START - STEP_AGE )); fi
+  if [[ ${GITHUB_RUN_ID:-} =~ ^[0-9]+$ && ${GITHUB_RUN_ATTEMPT:-} =~ ^[0-9]+$ ]]; then
+    # The run's creation time can precede runner assignment by hours. Use this
+    # attempt's merge job, including checkout. One read for the life of the job.
+    JOB_STARTED=$(gh api "repos/$REPO/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs" \
+      --jq '[.jobs[] | select(.name == "merge") | .started_at] | if length == 1 then .[0] else empty end' 2>/dev/null) || JOB_STARTED=""
+    if [ -n "$JOB_STARTED" ]; then
+      JOB_EPOCH=$(date -u -d "$JOB_STARTED" +%s 2>/dev/null) || JOB_EPOCH=""
+      if [[ "$JOB_EPOCH" =~ ^[1-9][0-9]*$ ]] && (( JOB_EPOCH <= MERGER_JOB_START )); then MERGER_JOB_START=$JOB_EPOCH; fi
+    fi
+  fi
+  export MERGER_JOB_START
+fi
 export CREDIT_RETRY_FILE="$ROOT/credit_retry.txt"; touch "$CREDIT_RETRY_FILE"
 # Credit ledger: credit.sh appends a line per merge (tools/ledger_entry.py), tools/ledger_post.sh sends them to the site.
 export LEDGER_FILE="$ROOT/ledger.jsonl"; touch "$LEDGER_FILE"
@@ -101,8 +119,19 @@ else
   START=$(date -u +%s); END=$(( START + ${MERGER_SECONDS:-20400} ))   # 5 h 40 min, under the 6 h job limit
   BPID=""; LAST_BACKLOG=0; LAST_SCAN=0
 fi
+# START stays the actual takeover time for the discovery window. Cap only the
+# shutdown deadline, including one inherited from an older dispatcher.
+JOB_END=$(( MERGER_JOB_START + ${MERGER_SECONDS:-20400} ))
+if (( END > JOB_END )); then END=$JOB_END; fi
+echo "merger: job deadline $(date -u -d "@$END" +%FT%TZ)"
 touch "$ROOT/queue.tsv"
 SLOTS=${SLOTS:-32}; declare -A SPID; LAST_REFRESH=0; LAST_OLD=0; OLDJOBS=1; LAST_CREDIT=0; REQ_SHA=""; LAST_PENDING=0; CPID=""
+source "$ROOT/base/tools/merger_order.sh" || exit 1
+source "$ROOT/base/tools/merger_pick.sh" || exit 1
+ORDER_DIR=$(mktemp -d "$ROOT/merger-order.XXXXXXXX") || ORDER_DIR=""
+ORDER_ROWS="$ROOT/review-rows"; mkdir -p "$ORDER_ROWS" || ORDER_DIR=""
+ORDER_SEQ=0; ORDER_BROKEN=0; LAST_ORDER_RETRY=0
+declare -A SLOT_HEADS=() SLOT_TICKET=() SLOT_ROW=() SLOT_FAST=()
 wait_slots() { local i; for i in $(seq 1 "$SLOTS"); do [ -n "${SPID[$i]:-}" ] && wait "${SPID[$i]}" 2>/dev/null; SPID[$i]=""; done; }
 iso() { date -u -d "@$1" +%Y-%m-%dT%H:%M:%SZ; }
 nap() { local S=$1 L=$(( END - $(date -u +%s) )); [ "$S" -gt "$L" ] && S=$L; [ "$S" -gt 0 ] && sleep "$S"; return 0; }
@@ -113,6 +142,9 @@ state_save() {
   local D="$ROOT/state_out" G="git -C $ROOT/base" T C F; rm -rf "$D"; mkdir -p "$D"
   cp "$ROOT/queue.tsv" "$D/queue.tsv" 2>/dev/null || : > "$D/queue.tsv"
   ls "$ROOT/done" > "$D/done.list" 2>/dev/null
+  if compgen -G "$ORDER_ROWS/[!.]*" >/dev/null; then
+    python3 -I "$ROOT/base/tools/merger_turn.py" checkpoint "$ORDER_ROWS" "$D" || return 0
+  fi
   (cd "$ROOT/remerge" && for F in *; do [ -f "$F" ] && printf '%s\t%s\n' "$F" "$(cat "$F")"; done) > "$D/remerge.tsv" 2>/dev/null
   cp "$ROOT/rejected.txt" "$D/rejected.txt" 2>/dev/null || : > "$D/rejected.txt"
   cp "$CREDIT_RETRY_FILE" "$D/credit_retry.txt" 2>/dev/null || : > "$D/credit_retry.txt"
@@ -243,7 +275,13 @@ verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot
     mkdir -p "$W/artifact"; echo "$GREEN_PR" > "$W/artifact/pr.txt"; echo '{"verdict":"accepted","reason":""}' > "$W/artifact/verdict.json"
   elif [ "$MODE" = batch ]; then
     # a batch checker verdict, read from a trusted batch-check run by tools/batch_verdicts.sh (attempt 3: never re-run)
-    [ -s "$ROOT/batch/$ID/verdict.json" ] || return 0
+    if [ ! -s "$ROOT/batch/$ID/verdict.json" ]; then
+      # On a fresh runner the saved row can arrive before its trusted artifact.
+      # Let the ordinary batch poll hydrate the artifact and submit the row again.
+      rm -f "$ROOT/done/$ID.$ATT"
+      if [[ -n ${ORDER_ROW:-} ]]; then ORDER_RETRY=1; fi
+      return 0
+    fi
     cp -r "$ROOT/batch/$ID" "$W/artifact"
   elif ! gh run download "$ID" --repo "$REPO" -n verdict -D "$W/artifact" >/dev/null 2>&1; then
     # not finished yet (left the in-progress list for a re-run or a queue) or no artifact: look again later, twice at
@@ -290,6 +328,7 @@ verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot
   grep -qE 'REJECTED|already on main' "$W/log.txt" && echo "$PR" >> "$ROOT/rejected.txt"
   # A rejection: verdict_one.sh writes its reason to reason.txt (the grep above only sees what it prints; the verdict
   # itself goes to a comment). The pull request leaves the pending list and its reason is published (publish_pending).
+  if [ -e "$W/order_hold.flag" ]; then rm -f "$ROOT/done/$ID.$ATT"; return 0; fi
   if [ -s "$W/reason.txt" ]; then
     echo "$PR" >> "$ROOT/rejected.txt"
     jq -nc --argjson pr "$PR" --arg r "$(head -c 300 "$W/reason.txt")" '{pr: $pr, reason: $r}' >> "$ROOT/reasons.jsonl" 2>/dev/null || true
@@ -301,7 +340,14 @@ verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot
     echo $((RM + 1)) > "$ROOT/remerge/$PR"; rm -f "$ROOT/done/$ID.$ATT"
     [ "$MODE" = batch ] || echo "$ID" >> "$ROOT/watch.txt"        # a batch verdict comes back with the next pass
   fi
-  [ -e "$W/remerge.flag" ] || [ -e "$W/rerun.flag" ] || touch "$ROOT/done/pr.$PR.$SHA"
+  # An unexpected worker failure has no terminal decision. Keep its other green
+  # check eligible instead of silently retiring that backup when it gets a slot.
+  if [[ -n ${ORDER_ROW:-} && $RC != 0 && ! -s "$W/reason.txt" && ! -e "$W/remerge.flag" && ! -e "$W/rerun.flag" ]]; then
+    ORDER_RETRY=1
+    echo "$(date -u +%H:%M:%S) #$PR run $ID.$ATT: worker failed before a decision, retained for retry" >> "$ROOT/vlog.txt"
+  else
+    [ -e "$W/remerge.flag" ] || [ -e "$W/rerun.flag" ] || touch "$ROOT/done/pr.$PR.$SHA"
+  fi
   echo "$(date -u +%s) $PR" >> "$ROOT/verdicts.log"
   git -C "$B" clean -fdq -- proofs reductions statements 2>/dev/null || true
 }
@@ -399,14 +445,6 @@ slow_poll() {
         echo "merger: retried $(wc -l < "$ROOT/credit_todo.txt") credits in the background" ) &
       CPID=$!
     fi
-    # every 10 minutes: the numbers of the open pull requests (complete listings only), so the dispatcher drops queued
-    # runs of pull requests merged or closed since without spending two API calls on each
-    if [ $(( NOW - ${LAST_OPEN:-0} )) -ge 600 ]; then
-      LAST_OPEN=$NOW
-      gh api --paginate "repos/$REPO/pulls?state=open&per_page=100" --jq '.[].number' > open_nums.new 2>/dev/null \
-        && [ -s open_nums.new ] && sort -un open_nums.new > open_nums.tmp && mv open_nums.tmp open_nums.txt
-      rm -f open_nums.new
-    fi
     # every 15 minutes: the open pull requests to the site, so no agent is sent to a problem with a proof waiting
     if [ $(( NOW - LAST_PENDING )) -ge 900 ]; then LAST_PENDING=$NOW; publish_pending; fi
     # backlog: only when no pass is running, at most every 15 minutes, and with budget to spare for the verdicts
@@ -445,10 +483,9 @@ while [ "$(date -u +%s)" -lt "$END" ]; do
     LAST_MERGE=$NOW; ls "$SPOOL"/c.* > spool.list
     { printf '%s\n' "${QL[@]:$QI}"; xargs -r cat < spool.list; } | awk -F'\t' 'NF >= 6 && !seen[$1]++' > all.tsv
     xargs -r rm -f < spool.list
-    # open pull requests as of the last complete listing (at most 20 minutes old); newer pull requests are kept
-    : > open_set.txt; OMAX=0
-    if [ -s open_nums.txt ] && [ $(( NOW - $(stat -c %Y open_nums.txt) )) -lt 1200 ]; then cp open_nums.txt open_set.txt; OMAX=$(tail -n 1 open_set.txt); fi
-    declare -A OPEN=(); while read -r n; do OPEN[$n]=1; done < open_set.txt; DROPPED=0
+    # A paginated list of open PRs can omit an open head while other PRs
+    # merge between pages. The verdict worker reads its PR directly.
+    DROPPED=0
     : > next.tsv
     while IFS=$'\t' read -r ID SHA ATT URL UPD CONC TITLE MODE; do
       [ -n "$ID" ] || continue
@@ -459,9 +496,6 @@ while [ "$(date -u +%s)" -lt "$END" ]; do
       [ -e "done/$ID.$ATT" ] && continue
       [ -s pending.txt ] && grep -qx "$SHA" pending.txt 2>/dev/null && { touch "done/$ID.$ATT"; continue; }   # an old verdict job reports it
       N=999999; [[ "$TITLE" =~ ([0-9]+)$ ]] && N=${BASH_REMATCH[1]}
-      if [ "$OMAX" -gt 0 ] && [ "$N" -le "$OMAX" ] && [ -z "${OPEN[$N]:-}" ] && [ -z "${MODE:-}" ]; then
-        touch "done/$ID.$ATT"; DROPPED=$((DROPPED + 1)); continue   # merged or closed since: nothing to report
-      fi
       # rejections and faults first: they merge nothing, so the filing order does not apply to them, and their authors
       # should hear at once; accepted runs stay oldest pull request first
       P=1; [ "$CONC" = success ] || [ -n "${MODE:-}" ] || P=0
@@ -472,21 +506,54 @@ while [ "$(date -u +%s)" -lt "$END" ]; do
     sort -t$'\t' -k2,2n -k3,3nr next.tsv | awk -F'\t' -v D="$ROOT/done" '$10 != "" || $2 == 999999 || !seen[$2]++ {print; next} {print D "/" $3 "." $5 > "dupes.txt"}' > next_u.tsv
     [ -s dupes.txt ] && { xargs -r touch < dupes.txt; DROPPED=$((DROPPED + $(wc -l < dupes.txt))); rm -f dupes.txt; }
     mapfile -t QL < <(sort -t$'\t' -k1,1n -k2,2n -k3,3n next_u.tsv | cut -f3-); QI=0
-    [ "$DROPPED" -gt 0 ] && echo "$(date -u +%H:%M:%S) queue: dropped $DROPPED runs of closed pull requests, ${#QL[@]} left" >> "$ROOT/merger_out.txt"
+    [ "$DROPPED" -gt 0 ] && echo "$(date -u +%H:%M:%S) queue: dropped $DROPPED superseded check runs, ${#QL[@]} left" >> "$ROOT/merger_out.txt"
   fi
   # every free slot takes the next item at once
+  review_order_mode; finish_trial_mode
+  if (( NOW - LAST_ORDER_RETRY >= 60 )) && [[ "$ORDER_BROKEN" = 0 && ! -e "$ROOT/budget_low" ]]; then
+    LAST_ORDER_RETRY=$NOW
+    if compgen -G "$ORDER_ROWS/[!.]*" >/dev/null; then
+      python3 -I "$ROOT/base/tools/merger_turn.py" recover "$ROOT" "$NOW" "${SLOT_ROW[@]}"
+    fi
+  fi
   BUSY=0
   for i in $(seq 1 "$SLOTS"); do
     if [ -n "${SPID[$i]:-}" ] && kill -0 "${SPID[$i]}" 2>/dev/null; then BUSY=$((BUSY + 1)); continue; fi
     [ -n "${SPID[$i]:-}" ] && wait "${SPID[$i]}" 2>/dev/null; SPID[$i]=""
+    if [[ -n ${SLOT_TICKET[$i]:-} ]]; then
+      rm -f -- "${SLOT_TICKET[$i]}" "${SLOT_TICKET[$i]}.path" "${SLOT_TICKET[$i]}.path.tmp"
+    fi
+    unset "SLOT_HEADS[$i]" "SLOT_TICKET[$i]" "SLOT_ROW[$i]" "SLOT_FAST[$i]"
     [ "$QI" -lt "${#QL[@]}" ] && [ ! -e "$ROOT/budget_low" ] && [ "$BUSY" -lt "$(cat "$ROOT/slots_cap" 2>/dev/null || echo "$SLOTS")" ] || continue
-    IFS=$'\t' read -r ID SHA ATT URL UPD CONC TITLE MODE <<< "${QL[$QI]}"; QI=$((QI + 1))
+    PICKED_HEAD=""
+    if [[ "$OMA_ORDER_MODE" = use ]]; then pick_merger_row || continue; fi
+    ROW=${QL[$QI]}
+    IFS=$'\t' read -r ID SHA ATT URL UPD CONC TITLE MODE <<< "$ROW"; QI=$((QI + 1))
     [ -e "done/$ID.$ATT" ] && continue
+    TRACK=0
+    if [[ "$OMA_ORDER_MODE" != off || ( "$ORDER_BROKEN" = 0 && -f "$ORDER_ROWS/$ID.$ATT" ) ]]; then TRACK=1; fi
+    if [[ "$TRACK" = 1 ]] && ! reserve_merger_turn "$ROW" "$ID.$ATT"; then
+      # Return the row to the cursor. Finish prior admissions before resuming
+      # classic dispatch. Queue and checkpoints keep all deferred row metadata.
+      QI=$((QI - 1)); wait_slots; ORDER_BROKEN=1; OMA_ORDER_MODE=off
+      echo "$(date -u +%H:%M:%S) review-order disabled: unable to reserve a worker" >> "$ROOT/merger_out.txt"
+      break
+    fi
     touch "done/$ID.$ATT"
     OLD=0; [ "$(date -u -d "$UPD" +%s 2>/dev/null || echo 0)" -lt "$START" ] && OLD=1
     [ -n "${MODE:-}" ] && OLD=0   # requeued runs: checked by hand to have no verdict (or a refused merge)
     sync_slot "$i"
-    verdict "$ID" "$SHA" "$ATT" "$URL" "$OLD" "$i" "$CONC" "$TITLE" "${MODE:-}" & SPID[$i]=$!; BUSY=$((BUSY + 1))
+    SLOT_ROW[$i]="$ID.$ATT"
+    if [[ "$TRACK" = 1 ]]; then
+      SLOT_TICKET[$i]=$OMA_ORDER_TICKET
+      if [[ "$OMA_ORDER_MODE" = use ]]; then SLOT_FAST[$i]=1; fi
+      if [[ -n "$PICKED_HEAD" ]]; then SLOT_HEADS[$i]=$PICKED_HEAD; fi
+      ordered_verdict "$ID" "$SHA" "$ATT" "$URL" "$OLD" "$i" "$CONC" "$TITLE" "${MODE:-}" & SPID[$i]=$!
+      exec {ORDER_FD}>&-
+    else
+      verdict "$ID" "$SHA" "$ATT" "$URL" "$OLD" "$i" "$CONC" "$TITLE" "${MODE:-}" & SPID[$i]=$!
+    fi
+    BUSY=$((BUSY + 1))
   done
   echo "$BUSY" > "$ROOT/busy"
   # the queue on disk, for the saved state and the pending list (written by the pollers' side)

@@ -61,6 +61,16 @@ mapfile -t D < decision.txt
 VERDICT="${D[0]}"; FPATH="${D[1]}"; KIND="${D[2]}"; POL="${D[3]}"; REASON="${D[4]}"; MODE="${D[5]:-new}"
 [ "$VERDICT" = "stale" ] && { echo "skip: stale (head moved)"; exit 0; }
 PID="$(basename "$FPATH" .lean)"
+if [[ -n ${OMA_ORDER_TICKET:-} && ${OMA_ORDER_MODE:-off} != off ]]; then
+  # Publish only the path from the existing trusted one-file and head checks.
+  # A rejected submission cannot write to main; let other writers proceed.
+  ORDER_PATH=none
+  [[ "$VERDICT" = accepted ]] && ORDER_PATH="$FPATH"
+  if ! { printf '%s\n' "$ORDER_PATH" > "$OMA_ORDER_TICKET.path.tmp" && mv "$OMA_ORDER_TICKET.path.tmp" "$OMA_ORDER_TICKET.path"; }; then
+    [[ "$OMA_ORDER_MODE" = observe ]] || exit 1
+    tick orderunavailable
+  fi
+fi
 # The merger runs this script from work_<slot>. Its shared base is refreshed from main;
 # changing the rollout limit there takes effect without restarting the dispatcher.
 trusted_lint() {
@@ -126,6 +136,20 @@ fi
 tick lint
 case "$VERDICT" in
   accepted)
+    if [[ -n ${OMA_ORDER_TICKET:-} && ${OMA_ORDER_MODE:-off} != off ]]; then
+      tick orderstart
+      if ORDER_RESULT=$(python3 -I base/tools/merger_turn.py "$OMA_ORDER_MODE" "$OMA_ORDER_TICKET" "$FPATH"); then
+        tick "order$ORDER_RESULT"
+        if [[ "$OMA_ORDER_MODE" != observe && "$ORDER_RESULT" != clear && -n ${GITHUB_WORKSPACE:-} ]]; then
+          HOLD="$GITHUB_WORKSPACE/base/tools/merger_hold.txt"
+          if [[ -s "$HOLD" ]] && grep -qx "$PR" <(sed 's/#.*//; s/[^0-9]//g' "$HOLD"); then
+            touch order_hold.flag; echo "held before merge"; exit 0
+          fi
+        fi
+      elif [[ "$OMA_ORDER_MODE" = observe ]]; then tick orderunavailable
+      else exit 1
+      fi
+    fi
     # Everything Lean accepts is merged and credited at once (no human gate). A proof of an open problem shows
     # on the site as "proof accepted, statement being verified" until its formal statement is checked against
     # the original problem (content/open_review.json); a statement merged here is checked the same way.
