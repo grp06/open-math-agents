@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: e9748e41c1ca0536aace9b92356a7e6f457c65bb
+          ref: 1c275bbd6c88cf997c1d368f03ce9315306a9553
           persist-credentials: false
       - name: Verify the batch workflow and selection inputs
         run: |
