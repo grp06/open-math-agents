@@ -5,7 +5,8 @@ cd "$WS"
 export GIT_AUTHOR_NAME=fixture GIT_AUTHOR_EMAIL=fixture@localhost GIT_COMMITTER_NAME=fixture GIT_COMMITTER_EMAIL=fixture@localhost
 export GIT_INDEX_FILE="$RUNNER_TEMP/fixture-index"
 git read-tree HEAD
-existing=$(git ls-tree -r --name-only HEAD statements | sed -n '1p')
+existing=statements/oeis-a042220.lean
+test -f "$existing"
 git update-index --force-remove -- "$existing"
 tree=$(git write-tree)
 parent=$(git commit-tree "$tree" -p HEAD -m 'Fixture parent without the submitted statement')
