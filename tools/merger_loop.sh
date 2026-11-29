@@ -420,7 +420,8 @@ fast_poll() {
   while [ "$(date -u +%s)" -lt "$END" ]; do
     local T=$(date -u +%s); app_token; budget
     { gh api --paginate "repos/$REPO/actions/workflows/check-proof.yml/runs?status=in_progress&per_page=100" --jq ".workflow_runs[] | $JQ_RUN" > inprog.tsv 2>/dev/null || cp prev_inprog.tsv inprog.tsv
-      cut -f1 inprog.tsv | sort > now_ids; cut -f1 prev_inprog.tsv | sort > prev_ids
+      # A changing Actions listing can repeat a run across its page boundary.
+      cut -f1 inprog.tsv | sort -u > now_ids; cut -f1 prev_inprog.tsv | sort -u > prev_ids
       poll_finished_runs
       mv inprog.tsv prev_inprog.tsv
       mv watch.txt watch.cur 2>/dev/null || : > watch.cur; touch watch.txt

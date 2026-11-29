@@ -49,4 +49,12 @@ cmp expected results
 cp prev_ids now_ids; : > calls
 poll_finished_runs > results
 [[ ! -s calls && ! -s results ]]
+# A run seen on two adjacent pages can still be active on the next poll.
+row 1 1 1 pending > inprog.tsv
+cat inprog.tsv inprog.tsv > prev_inprog.tsv
+sed -n '/^      cut -f1 inprog.tsv /p' "$repo/tools/merger_loop.sh" > collect-ids.sh
+source collect-ids.sh
+: > calls
+poll_finished_runs > results
+[[ ! -s calls && ! -s results ]]
 echo 'Grouped success lookups matched ordinary discovery through retries, missing runs and API errors.'
