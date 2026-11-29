@@ -1,0 +1,57 @@
+name: Verify an independent checker handoff on the fork
+run-name: ${{ github.event.head_commit.message }}
+on:
+  push:
+    branches: [benchmark/shard-handoff-window]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  writer:
+    if: github.repository == 'grp06/open-math-agents' && github.run_attempt == 1
+    name: Fixture shard 8
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    concurrency:
+      group: fork-only-checker-handoff-20261129-shard-8
+      queue: max
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: fixture
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: lefttosolve2/open-math-agents
+          ref: d76c4c3cd62dcc541e3f690af51a7213e3fdf779
+          path: harness
+          sparse-checkout: tools
+          persist-credentials: false
+      - name: Exercise the production selector and publisher with synthetic candidates
+        id: trial
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I fixture/diagnostics/trial.py
+      - uses: actions/upload-artifact@v4
+        if: steps.trial.outputs.publish == 'yes'
+        with:
+          name: bv-8
+          path: ${{ runner.temp }}/work/pub/
+          if-no-files-found: error
+          retention-days: 3
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: trial-report
+          path: ${{ runner.temp }}/trial-report.json
+          if-no-files-found: error
+          retention-days: 3
+  peer:
+    name: Unrelated fixture shard
+    if: github.repository == 'grp06/open-math-agents' && github.event.head_commit.message == 'Start the bounded shard handoff fixture'
+    needs: writer
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Keep the other group active during the handoff
+        run: sleep 55 && sleep 35
