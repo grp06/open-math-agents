@@ -386,15 +386,42 @@ spool() { local F="$SPOOL/.c.$BASHPID.$(date +%s%N)"; cat > "$F"; [ -s "$F" ] &&
 #   the pending list for the site, the backlog pass and the saved state;
 # - the dispatcher (this shell): merges what the pollers found into the queue (oldest pull request first) and keeps
 #   every slot busy; it also refreshes main and restarts in place on a new version of this script.
+poll_finished_runs() {
+  local id row sha attempt rest page
+  local -a departed=()
+  mapfile -t departed < <(comm -23 prev_ids now_ids)
+  local -A listed=() expected=()
+  # Most departures are successful proof checks. A single page can serve many
+  # of these reads. Match the run, head and attempt observed in progress;
+  # slow checks, retries and failed reads use the usual individual lookup.
+  if (( ${#departed[@]} >= 4 )) && page=$(gh api \
+      "repos/$REPO/actions/workflows/check-proof.yml/runs?status=success&per_page=100" \
+      --jq ".workflow_runs[] | select(.status == \"completed\" and .conclusion == \"success\") | $JQ_RUN" 2>/dev/null); then
+    while IFS=$'\t' read -r id sha attempt rest; do
+      [[ -n "$id" ]] && expected[$id]="$sha.$attempt"
+    done < prev_inprog.tsv
+    while IFS= read -r row; do
+      IFS=$'\t' read -r id sha attempt rest <<< "$row"
+      if [[ "$id" =~ ^[0-9]+$ && ${expected[$id]:-} == "$sha.$attempt" ]]; then
+        listed[$id]=$row
+      fi
+    done <<< "$page"
+  fi
+  for id in "${departed[@]}"; do
+    if [[ -n ${listed[$id]:-} ]]; then
+      printf '%s\n' "${listed[$id]}"
+    else
+      gh api "repos/$REPO/actions/runs/$id" --jq "select(.status == \"completed\" and .conclusion != \"cancelled\") | $JQ_RUN" 2>/dev/null \
+        || echo "$id" >> watch.txt
+    fi
+  done
+}
 fast_poll() {
   while [ "$(date -u +%s)" -lt "$END" ]; do
     local T=$(date -u +%s); app_token; budget
     { gh api --paginate "repos/$REPO/actions/workflows/check-proof.yml/runs?status=in_progress&per_page=100" --jq ".workflow_runs[] | $JQ_RUN" > inprog.tsv 2>/dev/null || cp prev_inprog.tsv inprog.tsv
       cut -f1 inprog.tsv | sort > now_ids; cut -f1 prev_inprog.tsv | sort > prev_ids
-      for LID in $(comm -23 prev_ids now_ids); do
-        gh api "repos/$REPO/actions/runs/$LID" --jq "select(.status == \"completed\" and .conclusion != \"cancelled\") | $JQ_RUN" 2>/dev/null \
-          || echo "$LID" >> watch.txt
-      done
+      poll_finished_runs
       mv inprog.tsv prev_inprog.tsv
       mv watch.txt watch.cur 2>/dev/null || : > watch.cur; touch watch.txt
       for WID in $(sort -u watch.cur); do

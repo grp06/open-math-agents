@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+set -euo pipefail
+repo=$(cd "$(dirname "$0")/.." && pwd)
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+cd "$tmp"
+sed -n '/^poll_finished_runs() {/,/^}/p' "$repo/tools/merger_loop.sh" > poll.sh
+source poll.sh
+REPO=fixture/repo
+JQ_RUN='[.id, .head_sha, .run_attempt, .html_url, .updated_at, (.conclusion // ""), (.display_title // "")] | @tsv'
+row() { printf '%s\t%040d\t%s\thttps://example.test/run/%s\tdate\t%s\tcheck-proof #%s\n' "$1" "$2" "$3" "$1" "$4" "$1"; }
+gh() {
+  echo "$2" >> calls
+  if [[ "$2" = *'?status=success&per_page=100' ]]; then
+    row 1 1 1 success
+    [[ ${FAIL_LIST:-0} = 0 ]] || return 1
+    row 2 2 1 success   # stale attempt
+    row 3 9 1 success   # different head
+    row 9 9 1 success   # unrelated
+  else
+    case "${2##*/}" in
+      1) row 1 1 1 success ;;
+      2) row 2 2 2 success ;;
+      3) row 3 3 1 failure ;;
+      4) return 1 ;;   # transient error goes back on the watch list
+      5) return 0 ;;   # cancelled; the individual query emits nothing
+      *) exit 1 ;;
+    esac
+  fi
+}
+for n in 1 2 3 4 5; do
+  attempt=1; [[ $n != 2 ]] || attempt=2
+  row "$n" "$n" "$attempt" pending
+done > prev_inprog.tsv
+cut -f1 prev_inprog.tsv > prev_ids
+: > now_ids
+for mode in 0 1; do
+  : > calls; : > watch.txt
+  FAIL_LIST=$mode poll_finished_runs > results
+  { row 1 1 1 success; row 2 2 2 success; row 3 3 1 failure; } > expected
+  cmp expected results
+  [[ $(cat watch.txt) = 4 ]]
+  [[ $(wc -l < calls) -eq $(( 5 + mode )) ]]
+done
+printf '4\n5\n' > now_ids; : > calls
+poll_finished_runs > results
+cmp expected results
+[[ $(wc -l < calls) -eq 3 ]]
+cp prev_ids now_ids; : > calls
+poll_finished_runs > results
+[[ ! -s calls && ! -s results ]]
+echo 'Grouped success lookups matched ordinary discovery through retries, missing runs and API errors.'
