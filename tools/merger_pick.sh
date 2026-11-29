@@ -11,7 +11,9 @@ pick_merger_row() {
         PICKED_HEAD="${BASH_REMATCH[1]}.$sha"
       elif [[ $mode == batch && $title =~ ^batch\ \#([0-9]+)$ ]]; then
         number=${BASH_REMATCH[1]}
-        [[ $id == "b$number-${sha:0:12}" ]] && PICKED_HEAD="$number.$sha"
+        if [[ $id == "b$number-${sha:0:12}" || $id =~ ^b$number-${sha:0:12}-r[0-9]+$ ]]; then
+          PICKED_HEAD="$number.$sha"
+        fi
       fi
     fi
     if [[ -n $PICKED_HEAD ]]; then

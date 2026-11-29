@@ -110,7 +110,7 @@ sandbox() {  # $1 work dir
 # the file a check wrote. A fault is retried (up to 3 checks) before it is published.
 record() {  # $1 work dir, $2 PR, $3 merge, $4 head; sets RECORDED=1 once the verdict is kept for publishing
   local W="$1" PR="$2" M="$3" H="$4" OUT V; RECORDED=0
-  OUT=$(PR="$PR" M="$M" H="$H" python3 -I - "$W/verdict.json" <<'PY'
+  OUT=$(BC="$BC" PR="$PR" M="$M" H="$H" python3 -I - "$W/verdict.json" <<'PY'
 import json, os, sys, time
 try:
     d = json.load(open(sys.argv[1]))
@@ -121,9 +121,14 @@ v = d.get("verdict")
 if v not in ("accepted", "rejected", "fault"):
     v, d["reason"] = "fault", "unknown verdict"
 s = lambda k: d.get(k) if isinstance(d.get(k), str) else None
+retry = os.path.join(os.environ["BC"], "recheck.tsv")
+rechecked = False
+if os.path.isfile(retry):
+    with open(retry) as rows:
+        rechecked = any(row.split()[:2] == [os.environ["PR"], os.environ["H"]] for row in rows)
 print(json.dumps({"pr": int(os.environ["PR"]), "head": os.environ["H"], "merge": os.environ["M"], "verdict": v,
                   "reason": (s("reason") or "")[:2000], "problem": s("problem"), "kind": s("kind"),
-                  "polarity": s("polarity"), "t": int(time.time())}, ensure_ascii=False))
+                  "polarity": s("polarity"), **({"rechecked": True} if rechecked else {}), "t": int(time.time())}, ensure_ascii=False))
 PY
 )
   [ -n "$OUT" ] || return 0
@@ -206,7 +211,9 @@ def rows(name, k):
         return []
     return [l.rstrip("\n").split("\t") if "\t" in l else l.split() for l in open(path) if len(l.split()) >= k]
 meta = {r[0]: r for r in rows("meta.tsv", 4)}
-done = {(r[0], r[1]) for name in ("done.tsv", "rej.tsv", "reviewed.tsv") for r in rows(name, 2)}
+recheck = {tuple(r[:3]) for r in rows("recheck.tsv", 3)}
+done = {(r[0], r[1]) for r in rows("done.tsv", 2) if tuple(r[:3]) not in recheck}
+done.update((r[0], r[1]) for name in ("rej.tsv", "reviewed.tsv") for r in rows(name, 2))
 running = {r[0] for r in rows("running.txt", 1)}
 groups = {}
 for p, h, m in rows("open.txt", 3):

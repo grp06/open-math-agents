@@ -66,6 +66,10 @@ for cur in sorted(glob.glob(os.path.join(d, "cur.bv-*"))):
         if check_refs and pr not in merge and t < start:
             continue   # given before this merger started and merged or closed since (or in conflict): not again
         vid = "b%d-%s" % (pr, h[:12])
+        if v.get("rechecked") is True:
+            # The old run receipt exists without a disposition for the revision.
+            # Keep the new trusted result immutable and distinct from that artifact.
+            vid += "-r%d" % t
         if os.path.exists(os.path.join(root, "done", vid + ".3")):
             continue
         w = os.path.join(root, "batch", vid); os.makedirs(w, exist_ok=True)
