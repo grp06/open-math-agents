@@ -18,6 +18,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Verify group merge commits
+        run: python3 -I tests/test_group_commits.py
       - name: Submission gate (lint)
         id: lint
         run: python3 -I tests/test_lint.py
