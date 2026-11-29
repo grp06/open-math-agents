@@ -25,8 +25,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        flag: [0, 1]
-        cohort: [distributed, contested]
+        include:
+          - {flag: 0, cohort: contested, repeat: a}
+          - {flag: 0, cohort: contested, repeat: b}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -42,6 +43,6 @@ jobs:
         run: python3 -B diagnostics/bench_dispatch.py "${{ matrix.flag }}" results
       - uses: actions/upload-artifact@v4
         with:
-          name: green-${{ matrix.cohort }}-${{ matrix.flag }}
+          name: control-${{ matrix.repeat }}
           path: results
           if-no-files-found: error
