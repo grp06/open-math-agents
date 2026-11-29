@@ -1,0 +1,65 @@
+name: Replay the bounded compiler lane through the shard worker
+on:
+  push:
+    branches: [benchmark/single-shard-compiler]
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.repository == 'grp06/open-math-agents'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      ELAN_HOME: /mnt/oma/elan
+      OMA_FC: /mnt/oma/fc
+      BC: /mnt/oma/batch
+      CHECK_MEM: 6G
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: fixture
+          persist-credentials: false
+          sparse-checkout: |
+            diagnostics
+            tools
+      - uses: actions/checkout@v4
+        with:
+          repository: lefttosolve2/open-math-agents
+          ref: f886cdbbef1686b14e98ec7d76639e8f3dc86d2a
+          path: upstream
+          persist-credentials: false
+          sparse-checkout: |
+            tools
+            data
+            reductions
+            statements
+      - name: Prepare the production sandbox and the pinned Lean checkout
+        run: |
+          set -euo pipefail
+          sudo mkdir -p /mnt/oma && sudo chown "$(id -u):$(id -g)" /mnt/oma
+          command -v bwrap >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq bubblewrap; }
+          sudo sysctl -q -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+          bwrap --unshare-all --die-with-parent --ro-bind /usr /usr --symlink usr/bin /bin --symlink usr/lib /lib --symlink usr/lib64 /lib64 --proc /proc --dev /dev --tmpfs /tmp /usr/bin/true
+          pin=$(jq -r .meta.upstreamCommit upstream/data/catalog.json)
+          git init -q "$OMA_FC"
+          git -C "$OMA_FC" remote add origin https://github.com/google-deepmind/formal-conjectures.git
+          git -C "$OMA_FC" fetch -q --depth 1 origin "$pin"
+          git -C "$OMA_FC" checkout -q FETCH_HEAD
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o /tmp/elan-init.sh
+          sh /tmp/elan-init.sh -y --default-toolchain none
+          cd "$OMA_FC"
+          for n in 1 2 3; do "$ELAN_HOME/bin/lake" exe cache get && break; test "$n" -lt 3; sleep 12; done
+          "$ELAN_HOME/bin/lake" build FormalConjecturesUtil FormalConjecturesForMathlib
+          "$ELAN_HOME/bin/lake" build --no-build FormalConjecturesUtil FormalConjecturesForMathlib
+      - name: Run the normal shard worker against pinned local refs
+        run: |
+          export WS="$GITHUB_WORKSPACE/upstream"
+          python3 -I fixture/diagnostics/measure-shard.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: worker-results
+          path: |
+            /mnt/oma/batch/worker.log
+            /mnt/oma/batch/summary.json
+          retention-days: 2
