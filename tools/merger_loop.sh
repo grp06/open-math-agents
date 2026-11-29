@@ -539,6 +539,7 @@ verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot
   echo "$SUM"
   # readable while the job runs (the job log is not): the last lines of each verdict go to the saved state (state_save)
   { echo "$(date -u +%H:%M:%S) $SUM"; [ "$RC" = 0 ] || tail -n 4 "$W/log.txt" | cut -c1-300 | sed 's/^/    /'; } >> "$ROOT/vlog.txt"
+  [ -e "$W/stale.flag" ] && return 0
   grep -qE 'REJECTED|already on main' "$W/log.txt" && echo "$PR" >> "$ROOT/rejected.txt"
   # A rejection: verdict_one.sh writes its reason to reason.txt (the grep above only sees what it prints; the verdict
   # itself goes to a comment). The pull request leaves the pending list and its reason is published (publish_pending).
@@ -744,12 +745,11 @@ while [ "$(date -u +%s)" -lt "$END" ]; do
     # A paginated list of open PRs can omit an open head while other PRs
     # merge between pages. The verdict worker reads its PR directly.
     DROPPED=0
-    # one check-proof run per pull request: the newest (an older run is of an older head, which verdict_one.sh would
-    # only find stale after an API call); runs of the batch checker and requeued runs are kept
+    # Keep distinct heads eligible, including a head restored by a force-push.
     if ! rank_merger_queue || ! load_sorted_merger_queue; then
       echo "$(date -u +%H:%M:%S) queue: ordering failed, keeping the current queue and incoming rows" >> "$ROOT/merger_out.txt"
     fi
-    [ "$DROPPED" -gt 0 ] && echo "$(date -u +%H:%M:%S) queue: dropped $DROPPED superseded check runs, ${#QL[@]} left" >> "$ROOT/merger_out.txt"
+    [ "$DROPPED" -gt 0 ] && echo "$(date -u +%H:%M:%S) queue: dropped $DROPPED duplicate check runs, ${#QL[@]} left" >> "$ROOT/merger_out.txt"
   fi
   # every free slot takes the next item at once
   review_order_mode; finish_trial_mode

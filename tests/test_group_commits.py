@@ -108,6 +108,15 @@ lead
             (3, "use-slot-objects", "index"),
             (4, "disabled", "group"),
             (4, "refused-group", None),
+            (4, "transport-retry", "filtered retried-push"),
+            (4, "transport-ack", "filtered confirmed-push"),
+            (4, "transport-double-ack", "filtered confirmed-push"),
+            (4, "transport-stale", None),
+            (4, "transport-main-moved", None),
+            (4, "transport-expired", None),
+            (4, "transport-disabled", None),
+            (4, "transport-policy", None),
+            (4, "transport-permanent", None),
             (4, "incomplete-pack", "group pack-retry"),
             (4, "missing-source", "group"),
             (3, "use", "index"),
@@ -169,6 +178,37 @@ lead
                     hook.write_text("#!/bin/sh\nrm -f hooks/pre-receive\n"
                                     "echo 'remote detail that stays private' >&2\nexit 1\n")
                     hook.chmod(0o755)
+                env = dict(os.environ, GITHUB_WORKSPACE=str(root), Q=str(spool))
+                retry_marker = policy / "merger-transport-retry"
+                retry_marker.unlink(missing_ok=True)
+                if case.startswith("transport-"):
+                    switch.write_text("use 1 4102444800\n")
+                    if case != "transport-disabled":
+                        until = 1000000000 if case == "transport-expired" else 4102444800
+                        retry_marker.write_text(f"use 1 {until}\n")
+                    (root / "merger_out.txt").touch()
+                    shim = root / case
+                    shim.mkdir()
+                    wrapper = shim / "git"
+                    wrapper.write_text("""#!/bin/sh
+case " $* " in
+  *" push "*)
+    echo attempt >> "$PUSH_COUNT"
+    count=$(wc -l < "$PUSH_COUNT")
+    if [ "$count" -gt 1 ] && [ "$TEST_CASE" = transport-retry ]; then exec "$REAL_GIT" "$@"; fi
+    if [ "$TEST_CASE" = transport-ack ] || { [ "$TEST_CASE" = transport-double-ack ] && [ "$count" -gt 1 ]; }; then
+      "$REAL_GIT" "$@" || exit 1
+    fi
+    if [ "$TEST_CASE" = transport-stale ]; then "$REAL_GIT" --git-dir="$SERVER" update-ref refs/pull/1/head "$OTHER"; fi
+    if [ "$TEST_CASE" = transport-main-moved ]; then "$REAL_GIT" --git-dir="$SERVER" update-ref refs/heads/main "$OTHER"; fi
+    if [ "$TEST_CASE" = transport-policy ]; then echo "RPC failed: HTTP 403" >&2; else echo "RPC failed: connection reset" >&2; fi
+    exit 1 ;;
+esac
+exec "$REAL_GIT" "$@"
+""")
+                    wrapper.chmod(0o755)
+                    env.update(PATH=str(shim) + os.pathsep + env["PATH"], REAL_GIT=shutil.which("git"),
+                               PUSH_COUNT=str(shim / "count"), TEST_CASE=case, SERVER=str(remote), OTHER=self.heads[1])
                 if case == "disabled":
                     switch.unlink()
                 for i, fields in enumerate(templates[:count]):
@@ -178,7 +218,7 @@ lead
                     fields[6] = str(writer / ".git") if case not in ("missing-source", "missing-slot") else "-"
                     (self.req / str(i)).write_text("\t".join(fields) + "\n")
                 run = subprocess.run(["bash", "-u", "-c", script], cwd=target, text=True,
-                                     env=dict(os.environ, GITHUB_WORKSPACE=str(root), Q=str(spool)), capture_output=True)
+                                     env=env, capture_output=True)
                 if small:
                     if case == "small-fallback":
                         server("update-ref", "refs/pull/2/head", self.heads[1])
@@ -193,6 +233,19 @@ lead
                     target.rename(work)
                     (policy / "merger-group-build").write_text("use 1 4102444800\n")
                 self.assertEqual(run.returncode, 0, run.stderr)
+                if case.startswith("transport-"):
+                    expected = 2 if case in ("transport-retry", "transport-double-ack", "transport-permanent") else 1
+                    self.assertEqual(len((shim / "count").read_text().splitlines()), expected, run.stderr)
+                    if case == "transport-stale":
+                        server("update-ref", "refs/pull/1/head", self.heads[0])
+                    if builder is None:
+                        expected_main = self.heads[1] if case == "transport-main-moved" else self.main
+                        self.assertEqual(server("rev-parse", "main"), expected_main)
+                        for i in range(count):
+                            receipt = spool / "res" / str(i)
+                            self.assertEqual(receipt.read_text(), "ALONE\t-\n")
+                            receipt.unlink()
+                        continue
                 if case == "refused-group":
                     self.assertEqual(server("rev-parse", "main"), self.main)
                     self.assertRegex((root / "merger_out.txt").read_text(),
