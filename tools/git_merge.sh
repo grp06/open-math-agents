@@ -144,6 +144,12 @@ try_filtered_group() {
   free=$(df -Pm "$PWD" | awk 'NR == 2 {print $4}') || return 1
   [[ $free =~ ^[0-9]+$ ]] && (( free >= 4096 )) || return 1
   git --no-lazy-fetch --version >/dev/null 2>&1 || return 1
+  if [[ ! -d $stage ]]; then
+    git init -q --bare "$stage" &&
+      git --git-dir="$stage" config include.path "$MYREPO/config" &&
+      git --git-dir="$stage" config remote.origin.promisor true &&
+      git --git-dir="$stage" config remote.origin.partialclonefilter blob:none || return 1
+  fi
   for r in "${REQS[@]}"; do
     IFS=$'\t' read -r pr head path change pid title src < "$Q/req/$r" || return 1
     source_slot=${src#"$GITHUB_WORKSPACE/base_"}
@@ -153,14 +159,16 @@ try_filtered_group() {
     # hint. The builder independently resolves head:path and verifies the diff.
     blob=$(git --git-dir="$src" rev-parse --verify "$head:$path") && [[ $blob =~ ^[0-9a-f]{40}$ ]] || return 1
     wants+=("+refs/pull/$pr/head:refs/oma/heads/$pr" "$blob")
+    if [[ ${MEASURE_OLD_BLOBS:-} == 1 && $change == replace ]]; then
+      # The earlier comparison read this content into this trusted worker's private directory.
+      # Its hash is only a hint. The builder still reads the blob named by the current main tree.
+      local old="$GITHUB_WORKSPACE/work_${source_slot%/.git}/old.lean"
+      if [[ -f $old && ! -L $old ]]; then
+        git --git-dir="$stage" hash-object -w --no-filters -- "$old" >/dev/null || return 1
+      fi
+    fi
     pins+=("$pr $head")
   done
-  if [[ ! -d $stage ]]; then
-    git init -q --bare "$stage" &&
-      git --git-dir="$stage" config include.path "$MYREPO/config" &&
-      git --git-dir="$stage" config remote.origin.promisor true &&
-      git --git-dir="$stage" config remote.origin.partialclonefilter blob:none || return 1
-  fi
   timeout 15 git --git-dir="$stage" fetch -q --depth=1 --no-tags --filter=blob:none origin "${wants[@]}" || return 1
   local pin
   for pin in "${pins[@]}"; do

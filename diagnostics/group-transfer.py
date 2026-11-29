@@ -44,7 +44,7 @@ with tempfile.TemporaryDirectory() as scratch:
     git(recipient, 'fetch', '-q', '--depth=1', '--no-tags', upstream,
         *[f'+{sha}:refs/heads/source-{i}' for i,sha in enumerate(sorted(refs))])
     results = []
-    for mode in ('ordinary', 'filtered'):
+    for mode in ('filtered', 'prefilled'):
         copy_repo(recipient, root / f'receiver-{mode}')
     script = (source / 'tools/git_merge.sh').read_text().split('try_group_build() {', 1)[1]
     script = 'try_group_build() {' + script.split('\nfor ROUND in ', 1)[0]
@@ -73,11 +73,11 @@ exec /usr/bin/git "${args[@]}"
             git(slot,'fetch','-q','--no-tags','--depth=1','origin',row['head'])
             assert git(slot,'rev-parse',row['head']+':'+row['path']) == row['blob']
             assert git(slot,'cat-file','-t',row['blob']) == 'blob'
-        for mode in (('ordinary','filtered') if i%2==0 else ('filtered','ordinary')):
+        for mode in (('filtered','prefilled') if i%2==0 else ('prefilled','filtered')):
             host=root/f'{i}-{mode}'; host.mkdir()
             policy=host/'base/.github'; policy.mkdir(parents=True)
             (policy/'merger-group-build').write_text('use 56 4102444800\n')
-            if mode=='filtered': (policy/'merger-filtered-groups').write_text('use 1 4102444800\n')
+            (policy/'merger-filtered-groups').write_text('use 1 4102444800\n')
             work=host/'work_1';work.mkdir(); writer=host/'base_1'
             copy_repo(slots/'base_1',writer); (work/'base').symlink_to(writer)
             shutil.copy2(source/'tools/group_commits.py',writer/'tools')
@@ -89,17 +89,21 @@ exec /usr/bin/git "${args[@]}"
             for j,row in enumerate(rows,1):
                 src=host/f'base_{j}'
                 if j!=1:src.symlink_to(slots/f'base_{j}',target_is_directory=True)
+                if row['mode']=='replace':
+                    w=host/f'work_{j}'; w.mkdir(exist_ok=True)
+                    old=subprocess.check_output(['git','-C',recipient,'show',group['before']+':'+row['path']])
+                    (w/'old.lean').write_bytes(old)
                 title=base64.b64encode(f"review (#{row['pr']})".encode()).decode()
                 fields=[str(row['pr']),row['head'],row['path'],row['mode'],str(os.getpid()),title,str(src/'.git')]
                 (spool/'req'/f'{j:04}').write_text('\t'.join(fields)+'\n')
             env=dict(os.environ,PATH=str(shim)+os.pathsep+os.environ['PATH'],GITHUB_WORKSPACE=str(host),
-                     Q=str(spool),FIXTURE_MAIN=group['before'])
+                     Q=str(spool),MEASURE_OLD_BLOBS=str(int(mode=='prefilled')),FIXTURE_MAIN=group['before'])
             start=time.monotonic()
             run=subprocess.run(['bash','-u','-c',script],cwd=work,env=env,text=True,capture_output=True,timeout=75)
             elapsed=time.monotonic()-start
             assert run.returncode==0,run.stderr
             timing=re.search(r'group commit: (\d+) merges .* fetch=([.\d]+)s build=([.\d]+)s push=([.\d]+)s builder=(\w+)',run.stderr)
-            assert timing and timing[5]==('group' if mode=='ordinary' else 'filtered'),run.stderr
+            assert timing and timing[5]=='filtered',run.stderr
             assert int(timing[1])==len(rows)
             parent=group['before']
             for j,row in enumerate(rows,1):

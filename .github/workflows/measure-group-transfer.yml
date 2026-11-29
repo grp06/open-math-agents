@@ -1,7 +1,7 @@
-name: Compare verified group fetches and pushes
+name: Compare replacement-blob reads in verified groups
 on:
   push:
-    branches: [benchmark/filtered-group-transfer]
+    branches: [benchmark/replacement-blob-fetch]
 permissions:
   contents: read
 jobs:
