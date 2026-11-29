@@ -226,6 +226,28 @@ try_filtered_group() {
   BUILDER=filtered
 }
 
+# For two or three requests, one network fetch can finish faster under the
+# writer lock than packing the missing heads in separate requesting checkouts.
+fetch_small_group() {
+  local control="${GITHUB_WORKSPACE:-}/base/.github/merger-small-fetch"
+  local slot="${PWD##*/work_}" mode limit expiry extra
+  (( ${#REQS[@]} >= 2 && ${#REQS[@]} <= 3 && ${#HEADS[@]} >= 1 && ${#HEADS[@]} <= 2 )) || return 1
+  [[ -n ${GITHUB_WORKSPACE:-} && $slot =~ ^[1-9][0-9]*$ && -r $control ]] || return 1
+  read -r mode limit expiry extra < "$control" || return 1
+  [[ $mode == use && -z $extra && $limit =~ ^[1-9][0-9]?$ && $expiry =~ ^[1-9][0-9]{9}$ ]] &&
+    (( slot <= limit && ${EPOCHSECONDS:-$(date -u +%s)} < expiry )) || return 1
+  transfer_note=" small-fetch-fallback"
+  timeout 15 $G fetch -q --no-tags --depth 1 origin "+refs/heads/main:refs/oma/main" "${HEADS[@]}" 2>/dev/null || return 1
+  # A moved remote ref might not have supplied the pinned commit. Let the
+  # ordinary fetch recover the exact objects from the requesting checkout.
+  local request number head rest
+  for request in "${REQS[@]}"; do
+    IFS=$'\t' read -r number head rest < "$Q/req/$request" &&
+      $G cat-file -e "$head^{commit}" 2>/dev/null || return 1
+  done
+  transfer_note=" small-fetch"
+}
+
 prepare_group() {
   HEADS=(); LOCAL=()
   for R in "${REQS[@]}"; do
@@ -233,18 +255,20 @@ prepare_group() {
     $G cat-file -e "$H^{commit}" 2>/dev/null && continue
     HEADS+=("refs/pull/$P/head"); LOCAL+=("$P"$'\t'"${SRC:--}")
   done
-  # One or two missing heads: take them from the requesting slots' repositories (local, under a second each). More:
-  # one batched fetch from GitHub with main below (one round trip, a few seconds), since each local fetch packs out
-  # of a 400 MB repository and they run one after another (measured: ~1 s per head, 10-21 s per chain).
-  if [ "${#LOCAL[@]}" -le 2 ]; then
-    HEADS=()
-    for L in "${LOCAL[@]}"; do
-      P=${L%%$'\t'*}; SRC=${L#*$'\t'}
-      { [ "$SRC" != - ] && [ -d "$SRC" ] && $G fetch -q --no-tags --depth 1 "file://$SRC" "refs/oma/req/$P" 2>/dev/null; } || HEADS+=("refs/pull/$P/head")
-    done
+  if ! fetch_small_group; then
+    # One or two missing heads: take them from the requesting slots' repositories (local, under a second each). More:
+    # one batched fetch from GitHub with main below (one round trip, a few seconds), since each local fetch packs out
+    # of a 400 MB repository and they run one after another (measured: ~1 s per head, 10-21 s per chain).
+    if [ "${#LOCAL[@]}" -le 2 ]; then
+      HEADS=()
+      for L in "${LOCAL[@]}"; do
+        P=${L%%$'\t'*}; SRC=${L#*$'\t'}
+        { [ "$SRC" != - ] && [ -d "$SRC" ] && $G fetch -q --no-tags --depth 1 "file://$SRC" "refs/oma/req/$P" 2>/dev/null; } || HEADS+=("refs/pull/$P/head")
+      done
+    fi
+    $G fetch -q --no-tags --depth 1 origin "+refs/heads/main:refs/oma/main" "${HEADS[@]}" 2>/dev/null \
+      || $G fetch -q --no-tags --depth 1 origin "+refs/heads/main:refs/oma/main" || return 1
   fi
-  $G fetch -q --no-tags --depth 1 origin "+refs/heads/main:refs/oma/main" "${HEADS[@]}" 2>/dev/null \
-    || $G fetch -q --no-tags --depth 1 origin "+refs/heads/main:refs/oma/main" || return 1
   MAIN=$($G rev-parse refs/oma/main); TIP=$MAIN; T1=$(date +%s.%N)
   BUILDER=index
   if try_group_build 4; then BUILDER=group; else TIP=$MAIN; build_group; fi

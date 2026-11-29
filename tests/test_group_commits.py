@@ -96,6 +96,10 @@ ID=(-c user.name=fixture -c user.email=fixture@example.test)
 lead
 '''
         cases = [
+            (2, "small-fetch", "index small-fetch"),
+            (3, "small-fetch", "index small-fetch"),
+            (2, "small-fallback", "index small-fetch-fallback"),
+            (2, "small-expired", "index"),
             (4, "use", "filtered"),
             (4, "use-slot-objects", "slots"),
             (4, "missing-slot", "group"),
@@ -133,6 +137,25 @@ lead
                     work.rename(target)
                 else:
                     target = work
+                small = case.startswith("small-")
+                if small:
+                    # A fresh leader has only its own head. The waiting slots
+                    # retain their private request refs for the ordinary fallback.
+                    small_control = policy / "merger-small-fetch"
+                    limit = 1000000000 if case == "small-expired" else 4102444800
+                    small_control.write_text(f"use 1 {limit}\n")
+                    leader = work / "leader"
+                    self.git("init", "-q", str(leader), inside=False)
+                    self.git("-C", str(leader), "remote", "add", "origin", remote.as_uri(), inside=False)
+                    self.git("-C", str(leader), "fetch", "-q", "--depth=1", "origin", "refs/pull/1/head", inside=False)
+                    shutil.copytree(writer / "tools", leader / "tools")
+                    (work / "base").unlink()
+                    (work / "base").symlink_to(leader, target_is_directory=True)
+                    for i, head in enumerate(self.heads[:count], 1):
+                        self.git("update-ref", f"refs/oma/req/{i}", head)
+                    if case == "small-fallback":
+                        server("update-ref", "refs/heads/contributor", self.heads[1])
+                        server("update-ref", "-d", "refs/pull/2/head")
                 if case == "incomplete-pack":
                     switch.write_text("use 1 4102444800\n")
                     hook = remote / "hooks/pre-receive"
@@ -149,6 +172,16 @@ lead
                     (self.req / str(i)).write_text("\t".join(fields) + "\n")
                 run = subprocess.run(["bash", "-u", "-c", script], cwd=target, text=True,
                                      env=dict(os.environ, GITHUB_WORKSPACE=str(root), Q=str(spool)), capture_output=True)
+                if small:
+                    if case == "small-fallback":
+                        server("update-ref", "refs/pull/2/head", self.heads[1])
+                        server("update-ref", "-d", "refs/heads/contributor")
+                    small_control.unlink()
+                    (work / "base").unlink()
+                    (work / "base").symlink_to(writer, target_is_directory=True)
+                    shutil.rmtree(leader)
+                    if case == "small-expired":
+                        self.assertNotIn("small-fetch", run.stderr)
                 if case == "other-slot":
                     target.rename(work)
                     (policy / "merger-group-build").write_text("use 1 4102444800\n")
