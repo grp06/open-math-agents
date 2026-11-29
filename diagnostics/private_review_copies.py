@@ -93,7 +93,8 @@ for turn, kind in enumerate(("ordinary", "overlay", "overlay", "ordinary")):
             ready = list(pool.map(prepare, range(count)))
         elapsed = time.monotonic() - t
         source = git(dirs[0], "sparse-checkout", "list")
-        used = size(stage) if kind == "overlay" else sum(size(dest) for dest in dirs)
+        used = (int(run("sudo", "-n", "du", "-sm", stage).split()[0]) if kind == "overlay"
+                else sum(size(dest) for dest in dirs))
         with ThreadPoolExecutor(max_workers=4) as pool:
             commits = list(pool.map(lambda i: confirm(dirs[i], source, i + 1), range(count)))
         assert len(set(commits)) == count
@@ -120,4 +121,7 @@ for turn, kind in enumerate(("ordinary", "overlay", "overlay", "ordinary")):
         for dest in dirs:
             if dest.exists():
                 shutil.rmtree(dest)
+        for workdir in stage.glob("work-*"):
+            # OverlayFS creates root-only internal work directories on Linux.
+            run("sudo", "-n", "chown", "-hR", f"{os.getuid()}:{os.getgid()}", workdir)
         shutil.rmtree(stage)
