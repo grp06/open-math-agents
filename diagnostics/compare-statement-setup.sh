@@ -29,7 +29,12 @@ while IFS=$'\t' read -r pr path blob; do
     fi
     echo "$path" > "$w/file"
     start=$(date +%s%N)
+    # The production harness collects an ordinary nonzero Lean exit in verdict.json.
+    set +e
     if [[ $arm == trial ]]; then statement_trial "$w"; else sandbox "$w"; fi
+    rc=$?
+    set -e
+    (( rc == 0 ))
     stop=$(date +%s%N)
     expected=accepted
     if ((row == 7)); then expected=rejected; fi
