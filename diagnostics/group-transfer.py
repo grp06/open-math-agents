@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import struct
 import subprocess
 import tempfile
 import time
@@ -43,6 +44,19 @@ with tempfile.TemporaryDirectory() as scratch:
     refs = {g['before'] for g in groups} | {m['head'] for g in groups for m in g['members']}
     git(recipient, 'fetch', '-q', '--depth=1', '--no-tags', upstream,
         *[f'+{sha}:refs/heads/source-{i}' for i,sha in enumerate(sorted(refs))])
+    # receive-pack hides the PR refs, but upload-pack can negotiate their objects.
+    # Only main is advertised as a writable branch to this comparison.
+    for j, sha in enumerate(sorted(refs)):
+        git(recipient, 'update-ref', f'refs/replay/pins/{j}', sha)
+        git(recipient, 'update-ref', '-d', f'refs/heads/source-{j}')
+    for group in groups:
+        for row in group['members']:
+            git(recipient, 'update-ref', f"refs/pull/{row['pr']}/head", row['head'])
+    git(recipient, 'config', '--add', 'receive.hideRefs', 'refs/replay/')
+    git(recipient, 'config', '--add', 'receive.hideRefs', 'refs/pull/')
+    capture = root / 'receive'
+    capture.write_text('#!/usr/bin/env bash\nset -o pipefail\ntee "$WRITER_WIRE" | git receive-pack "$@"\n')
+    capture.chmod(0o755)
     results = []
     for mode in ('ordinary', 'filtered'):
         copy_repo(recipient, root / f'receiver-{mode}')
@@ -84,6 +98,7 @@ exec /usr/bin/git "${args[@]}"
             store=root/f'receiver-{mode}'
             git(store,'update-ref','refs/heads/main',group['before'])
             git(writer,'remote','set-url','--push','origin',store.as_uri())
+            git(writer,'config','remote.origin.receivepack',str(capture))
             spool=host/'spool';(spool/'req').mkdir(parents=True);(spool/'res').mkdir()
             prior_config=(writer/'.git/config').read_bytes()
             for j,row in enumerate(rows,1):
@@ -93,7 +108,7 @@ exec /usr/bin/git "${args[@]}"
                 fields=[str(row['pr']),row['head'],row['path'],row['mode'],str(os.getpid()),title,str(src/'.git')]
                 (spool/'req'/f'{j:04}').write_text('\t'.join(fields)+'\n')
             env=dict(os.environ,PATH=str(shim)+os.pathsep+os.environ['PATH'],GITHUB_WORKSPACE=str(host),
-                     Q=str(spool),FIXTURE_MAIN=group['before'])
+                     Q=str(spool),FIXTURE_MAIN=group['before'],WRITER_WIRE=str(host/'wire'))
             start=time.monotonic()
             run=subprocess.run(['bash','-u','-c',script],cwd=work,env=env,text=True,capture_output=True,timeout=75)
             elapsed=time.monotonic()-start
@@ -112,6 +127,11 @@ exec /usr/bin/git "${args[@]}"
             assert git(store,'rev-parse','main')==parent
             assert (writer/'.git/config').read_bytes()==prior_config
             timings[mode]=dict(fetch=float(timing[2]),build=float(timing[3]),local_push=float(timing[4]),elapsed=round(elapsed,3))
+            wire=(host/'wire').read_bytes()
+            pack=wire.index(b'PACK')
+            version,objects=struct.unpack('>II',wire[pack+4:pack+12])
+            assert version in (2,3) and objects>=len(rows), (version,objects)
+            timings[mode].update(wire_bytes=len(wire),pack_bytes=len(wire)-pack,pack_objects=objects)
             if (work/'gm-filtered.git').is_dir():
                 timings[mode]['scratch_kib'] = int(subprocess.check_output(['du','-sk',work/'gm-filtered.git']).split()[0])
             shutil.rmtree(host)

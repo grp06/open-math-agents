@@ -1,7 +1,7 @@
-name: Compare verified transfers on larger production merge groups
+name: Measure Git push bytes with unadvertised pull request heads
 on:
   push:
-    branches: [benchmark/current-large-writer-groups]
+    branches: [benchmark/measure-writer-pack]
 permissions:
   contents: read
 jobs:
@@ -19,6 +19,6 @@ jobs:
       - run: python3 -I diagnostics/group-transfer.py
       - uses: actions/upload-artifact@v4
         with:
-          name: group-transfer
+          name: writer-pack
           path: group-transfer.json
           retention-days: 2
