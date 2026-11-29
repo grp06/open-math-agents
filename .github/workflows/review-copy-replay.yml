@@ -22,3 +22,24 @@ jobs:
         with:
           name: measurements
           path: measurements.json
+  refresh:
+    if: github.repository == 'grp06/open-math-agents'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      matrix:
+        workers: [1, 2, 4]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: base
+          persist-credentials: false
+      - name: Refresh four existing review checkouts
+        env:
+          COPY_WORKERS: ${{ matrix.workers }}
+        run: python3 -I base/diagnostics/refresh-copies.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: refresh-${{ matrix.workers }}
+          path: refresh-times.json
+          retention-days: 1
