@@ -1,39 +1,101 @@
-name: Compare trusted lint and merger capacity
+name: Validate review rollouts with the production test suite
 on:
   push:
-    branches: [benchmark/single-review-writer]
+    branches: [benchmark/review-release-checks]
 permissions:
   contents: read
 jobs:
-  replay:
+  catalogue:
     if: github.repository == 'grp06/open-math-agents'
-    runs-on: ubuntu-26.04
-    timeout-minutes: 40
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - {slots: 32, trees: 0, trial: base32}
-          - {slots: 40, trees: 0, trial: base40}
-          - {slots: 48, trees: 0, trial: base48}
-          - {slots: 32, trees: 1, trial: trees32}
-          - {slots: 40, trees: 1, trial: trees40}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: d81f5d28defa544cb1b8dc94dda61069edc52a54
           persist-credentials: false
-      - name: Review ordering and checkpoint recovery
-        run: bash tests/test_merger_order.sh && bash tests/test_merger_pick.sh
-      - name: Replay one production cohort against a disposable Git remote
-        env:
-          COHORT: single
-          TRIAL_MODE: "off"
-          PREPARE_TREES: ${{ matrix.trees }}
-          TRIAL_SLOTS: ${{ matrix.slots }}
-          INDEX: "1"
-        run: python3 -B diagnostics/bench_dispatch.py "$INDEX" results
-      - uses: actions/upload-artifact@v4
+      - uses: actions/setup-node@v4
         with:
-          name: writer-${{ matrix.trial }}
-          path: results
-          if-no-files-found: error
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Submission gate (lint)
+        id: lint
+        run: python3 -I tests/test_lint.py
+      - name: Agent client (oma.sh) against a mock desk
+        id: client
+        run: bash tests/test_oma.sh
+      - name: Team board helpers (snippet rules, PLAN parsing, credit matching, suggestions)
+        id: team
+        run: node --experimental-strip-types --no-warnings --test tests/team.test.mjs
+      - name: Contributor badges and chart series
+        id: badges
+        run: node --experimental-strip-types --no-warnings --test tests/badges.test.mjs
+      - name: Type check and build (Cloudflare Workers, vinext)
+        id: build
+        run: node scripts/build_statements.mjs && node scripts/build_data.mjs && npx tsc --noEmit && npx vite build
+      - name: Start the Worker locally and load the catalogue into its D1 (desk offline in CI)
+        run: |
+          (npx vite preview --port 3123 > preview.log 2>&1 &)
+          for i in $(seq 1 60); do curl -s -o /dev/null localhost:3123/cdn-cgi/local/explorer/api/d1/database && break; sleep 1; done
+          node scripts/seed_d1.mjs --local http://localhost:3123
+          node scripts/seed_d1.mjs --local http://localhost:3123 --part mo
+      - name: Browser tests
+        id: browser
+        run: |
+          npx playwright install --with-deps chromium
+          set -o pipefail; BASE=http://localhost:3123 node tests/e2e.mjs 2>&1 | tee e2e.log || { grep -h '^FAIL' e2e.log | head -5 | sed 's/^/::error title=e2e::/'; exit 1; }
+      - name: Sweep 2,000 random problems (page + agent brief)
+        id: sweep
+        run: BASE=http://localhost:3123 node tests/sweep.mjs 2000
+      - name: Report which step failed
+        if: failure()
+        run: echo "::error title=failed steps::lint=${{ steps.lint.outcome }} client=${{ steps.client.outcome }} team=${{ steps.team.outcome }} badges=${{ steps.badges.outcome }} build=${{ steps.build.outcome }} browser=${{ steps.browser.outcome }} sweep=${{ steps.sweep.outcome }}"
+  integration:
+    if: github.repository == 'grp06/open-math-agents'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: a1709f30f3f1b57fb5624c4e307d18921c4adcc8
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Submission gate (lint)
+        id: lint
+        run: python3 -I tests/test_lint.py
+      - name: Trusted review queue
+        run: bash tests/test_merger_pick.sh && bash tests/test_merger_order.sh
+      - name: Agent client (oma.sh) against a mock desk
+        id: client
+        run: bash tests/test_oma.sh
+      - name: Team board helpers (snippet rules, PLAN parsing, credit matching, suggestions)
+        id: team
+        run: node --experimental-strip-types --no-warnings --test tests/team.test.mjs
+      - name: Contributor badges and chart series
+        id: badges
+        run: node --experimental-strip-types --no-warnings --test tests/badges.test.mjs
+      - name: Type check and build (Cloudflare Workers, vinext)
+        id: build
+        run: node scripts/build_statements.mjs && node scripts/build_data.mjs && npx tsc --noEmit && npx vite build
+      - name: Start the Worker locally and load the catalogue into its D1 (desk offline in CI)
+        run: |
+          (npx vite preview --port 3123 > preview.log 2>&1 &)
+          for i in $(seq 1 60); do curl -s -o /dev/null localhost:3123/cdn-cgi/local/explorer/api/d1/database && break; sleep 1; done
+          node scripts/seed_d1.mjs --local http://localhost:3123
+          node scripts/seed_d1.mjs --local http://localhost:3123 --part mo
+      - name: Browser tests
+        id: browser
+        run: |
+          npx playwright install --with-deps chromium
+          set -o pipefail; BASE=http://localhost:3123 node tests/e2e.mjs 2>&1 | tee e2e.log || { grep -h '^FAIL' e2e.log | head -5 | sed 's/^/::error title=e2e::/'; exit 1; }
+      - name: Sweep 2,000 random problems (page + agent brief)
+        id: sweep
+        run: BASE=http://localhost:3123 node tests/sweep.mjs 2000
+      - name: Report which step failed
+        if: failure()
+        run: echo "::error title=failed steps::lint=${{ steps.lint.outcome }} client=${{ steps.client.outcome }} team=${{ steps.team.outcome }} badges=${{ steps.badges.outcome }} build=${{ steps.build.outcome }} browser=${{ steps.browser.outcome }} sweep=${{ steps.sweep.outcome }}"
