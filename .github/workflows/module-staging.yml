@@ -12,8 +12,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: e9a78abb34ae082e4be51b9c85d0182fd76cc40a
+          ref: 9719c1066826031cd8ead5945eef01fd6c862b31
           persist-credentials: false
+      - name: Verify the batch workflow and selection inputs
+        run: |
+          set -euo pipefail
+          python3 tools/batch_check_yml.py | diff .github/workflows/batch-check.yml -
+          bash -n tools/batch_check.sh && bash -n tools/batch_census.sh
+          sed -n '/^prepare_library()/,/^TYPE=/p' tools/check.sh | sed '$d' > /tmp/module-prep.sh
+          export ROOT="$RUNNER_TEMP/module-fixture"
+          mkdir -p "$ROOT/statements" "$ROOT/reductions" "$ROOT/out"
+          printf a > "$ROOT/statements/a-b.lean"
+          printf b > "$ROOT/statements/a.b.lean"
+          cd "$ROOT/out"; touch lakefile.toml
+          LC_ALL=C bash -eo pipefail /tmp/module-prep.sh
+          test "$(cat OMAStatements/S_a_b.lean)" = b && test -d OMAReductions
+          LC_ALL=C bash -eo pipefail /tmp/module-prep.sh
+          test "$(grep -c 'name = "OMAStatements"' lakefile.toml)" = 1
       - uses: actions/setup-node@v4
         with:
           node-version: 22
