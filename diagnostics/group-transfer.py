@@ -91,7 +91,7 @@ exec /usr/bin/git "${args[@]}"
             host=root/f'{i}-{mode}'; host.mkdir()
             policy=host/'base/.github'; policy.mkdir(parents=True)
             (policy/'merger-group-build').write_text('use 56 4102444800\n')
-            if mode!='ordinary': (policy/'merger-filtered-groups').write_text('use 1 4102444800\n')
+            if mode!='ordinary': (policy/'merger-filtered-groups').write_text('use-slot-objects 1 4102444800\n')
             work=host/'work_1';work.mkdir(); writer=host/'base_1'
             copy_repo(slots/'base_1',writer); (work/'base').symlink_to(writer)
             shutil.copy2(source/'tools/group_commits.py',writer/'tools')
@@ -108,8 +108,7 @@ exec /usr/bin/git "${args[@]}"
                 fields=[str(row['pr']),row['head'],row['path'],row['mode'],str(os.getpid()),title,str(src/'.git')]
                 (spool/'req'/f'{j:04}').write_text('\t'.join(fields)+'\n')
             env=dict(os.environ,PATH=str(shim)+os.pathsep+os.environ['PATH'],GITHUB_WORKSPACE=str(host),
-                     Q=str(spool),MEASURE_RECOVERY='1' if mode!='ordinary' else '0',
-                     MEASURE_SLOT_STORE='1' if mode=='slots' else '0',FIXTURE_MAIN=group['before'],WRITER_WIRE=str(host/'wire'))
+                     Q=str(spool),FIXTURE_MAIN=group['before'],WRITER_WIRE=str(host/'wire'))
             start=time.monotonic()
             run=subprocess.run(['bash','-u','-c',script],cwd=work,env=env,text=True,capture_output=True,timeout=75)
             elapsed=time.monotonic()-start
@@ -141,8 +140,9 @@ exec /usr/bin/git "${args[@]}"
             version,objects=struct.unpack('>II',wire[pack+4:pack+12])
             assert version in (2,3) and objects>=len(rows), (version,objects)
             timings[mode].update(group_retried=retried,wire_bytes=len(wire),pack_bytes=len(wire)-pack,pack_objects=objects)
-            if (work/'gm-filtered.git').is_dir():
-                timings[mode]['scratch_kib'] = int(subprocess.check_output(['du','-sk',work/'gm-filtered.git']).split()[0])
+            if mode == 'slots':
+                stage, = work.glob('gm-slots.*')
+                timings[mode]['scratch_kib'] = int(subprocess.check_output(['du','-sk',stage]).split()[0])
             shutil.rmtree(host)
         results.append(dict(group=group['after'],count=len(rows),timing=timings))
         print(results[-1],flush=True)
