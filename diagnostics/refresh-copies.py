@@ -29,7 +29,15 @@ def sync(slot):
     t = time.monotonic()
     subprocess.run(["bash", "-ec", 'source "$ROOT/control/workers.sh"; copy_review_checkout "$1"', "bench", str(slot)], env=dict(os.environ, ROOT=str(root)), check=True)
     return round(time.monotonic() - t, 3)
+def record_controls():
+    # Match a production main checkout, where the control files are committed.
+    git("add", ".github/merger-sparse-slots", ".github/merger-warm-checkouts")
+    git("-c", "user.name=fixture", "-c", "user.email=fixture@localhost", "commit",
+        "--allow-empty", "--quiet", "-m", "Pin the checkout replay controls")
+
 checkout(pins[0])
+(base / ".github/merger-warm-checkouts").write_text("off 4102444800\n")
+record_controls()
 for slot in range(1,9):
     sync(slot)
     folder = root / f"base_{slot}"
@@ -40,6 +48,7 @@ checkout(pins[1])
 workers = int(os.environ["COPY_WORKERS"])
 mode={1:"off",2:"pair",4:"four"}[workers]
 (base/".github/merger-warm-checkouts").write_text(f"{mode} 4102444800\n")
+record_controls()
 begin = time.monotonic()
 subprocess.run(["bash", control/"warm.sh"], check=True)
 elapsed = round(time.monotonic()-begin,3)
@@ -48,5 +57,6 @@ for slot in range(1,9):
     folder = root / f"base_{slot}"
     assert subprocess.check_output(["git","-C",folder,"write-tree"]).decode().strip()==git("rev-parse","HEAD^{tree}")
     assert not (folder/"proofs/checkout-bench-old.lean").exists()
-    assert not subprocess.check_output(["git","-C",folder,"status","--porcelain","--untracked-files=no"])
+    dirty = subprocess.check_output(["git", "-C", folder, "status", "--porcelain", "--untracked-files=all"])
+    assert not dirty, (slot, dirty[:1000])
 (root/"refresh-times.json").write_text(json.dumps(dict(workers=workers, elapsed=elapsed, ready_ms=timings))+"\n")
