@@ -227,6 +227,8 @@ class Replay:
 
         group=re.search(r"group commit: (\d+) merges.*?fetch=([\d.]+)s build=([\d.]+)s push=([\d.]+)s",log)
         if group: row["writer_group"]=[int(group[1]),*map(float,group.groups()[1:])]
+        prepared=re.search(r"prepared=(\d+)",log)
+        if prepared: row["prepared"]=int(prepared[1])
         if p.returncode==0:
             # The external acknowledgement is modeled, including time occupying a slot.
             time.sleep(0.5/self.speed)

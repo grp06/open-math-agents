@@ -1,7 +1,7 @@
 name: Compare trusted lint and merger capacity
 on:
   push:
-    branches: [benchmark/single-review-throughput]
+    branches: [benchmark/single-review-writer]
 permissions:
   contents: read
 jobs:
@@ -13,11 +13,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {slots: 32, mode: "off", index: 0, trial: baseline}
-          - {slots: 32, mode: "off", index: 1, trial: indexed}
-          - {slots: 32, mode: use, index: 0, trial: ordered}
-          - {slots: 32, mode: use, index: 1, trial: ordered-indexed}
-          - {slots: 40, mode: use, index: 1, trial: ordered-indexed-40}
+          - {slots: 32, trees: 0, trial: base32}
+          - {slots: 40, trees: 0, trial: base40}
+          - {slots: 48, trees: 0, trial: base48}
+          - {slots: 32, trees: 1, trial: trees32}
+          - {slots: 40, trees: 1, trial: trees40}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,12 +27,13 @@ jobs:
       - name: Replay one production cohort against a disposable Git remote
         env:
           COHORT: single
-          TRIAL_MODE: ${{ matrix.mode }}
+          TRIAL_MODE: "off"
+          PREPARE_TREES: ${{ matrix.trees }}
           TRIAL_SLOTS: ${{ matrix.slots }}
-          INDEX: ${{ matrix.index }}
+          INDEX: "1"
         run: python3 -B diagnostics/bench_dispatch.py "$INDEX" results
       - uses: actions/upload-artifact@v4
         with:
-          name: single-${{ matrix.trial }}
+          name: writer-${{ matrix.trial }}
           path: results
           if-no-files-found: error

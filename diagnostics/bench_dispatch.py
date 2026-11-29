@@ -70,6 +70,10 @@ def benchmark(flag, dest):
             shutil.copy2(SOURCE / "tools" / name, replay.trusted / "tools" / name)
         if flag:
             replay.env["REPLAY_LINT_IDS"] = str(root / "catalog-ids")
+        if os.environ.get("PREPARE_TREES") == "1":
+            for slot in range(slots):
+                shutil.copy2(SOURCE / "tools/group_trees.py", root / str(slot) / "base/tools/group_trees.py")
+            replay.env["OMA_PREPARE_GROUP_TREES"] = "1"
         start = time.monotonic()
         (root / "config.json").write_text(json.dumps(dict(start=start, env=replay.env)))
         subprocess.run(

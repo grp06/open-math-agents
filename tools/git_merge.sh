@@ -88,6 +88,8 @@ MAXCHAIN=${OMA_MAX_CHAIN:-60}
 # The leader, holding the main lock: every live request in the spool (oldest first, at most MAXCHAIN) in one push.
 lead() {
   local TRY REQS R P H F M PID B64 SRC MAIN TIP C TREE CHANGES RES OUT HEADS INDEX_TIP N=0 IDX="$PWD/gm_index_lead"
+  local RINDEX FAST_TREE PREPARED RAW
+  local -a PLAN
   find "$Q/res" -type f -mmin +30 -delete 2>/dev/null   # results nobody came back for
   for TRY in 1 2 3 4 5 6 7 8 9 10; do
     REQS=()
@@ -118,9 +120,14 @@ lead() {
     $G fetch -q --no-tags --depth 1 origin "+refs/heads/main:refs/oma/main" "${HEADS[@]}" 2>/dev/null \
       || $G fetch -q --no-tags --depth 1 origin "+refs/heads/main:refs/oma/main" || { sleep 5; continue; }
     MAIN=$($G rev-parse refs/oma/main); TIP=$MAIN; T1=$(date +%s.%N)
-    INDEX_TIP=""
+    INDEX_TIP=""; PLAN=(); RINDEX=0; PREPARED=0
+    if [ "${OMA_PREPARE_GROUP_TREES:-0}" = 1 ] && [ "${#REQS[@]}" -ge 4 ] &&
+        python3 -I base/tools/group_trees.py "$MAIN" "$Q/req" "${REQS[@]}" > gm_trees; then
+      mapfile -t PLAN < gm_trees
+    fi
     : > gm_results
     for R in "${REQS[@]}"; do
+      TREE="${PLAN[$RINDEX]:-}"; RINDEX=$((RINDEX+1))
       IFS=$'\t' read -r P H F M PID B64 SRC < "$Q/req/$R"
       B=$($G rev-parse "$H:$F" 2>/dev/null) || { printf '%s\tALONE\t-\n' "$R" >> gm_results; continue; }
       if $G cat-file -e "$TIP:$F" 2>/dev/null; then
@@ -129,19 +136,33 @@ lead() {
         read -r RES _ _ < <(python3 -I base/tools/prooflen.py gm_old.lean gm_new.lean)
         [ "$RES" = shorter ] || { printf '%s\tRULE\tnot shorter than the proof on main\n' "$R" >> gm_results; continue; }
       fi
-      if [ "$INDEX_TIP" != "$TIP" ]; then
-        rm -f "$IDX"
-        GIT_INDEX_FILE="$IDX" $G read-tree "$TIP" || { printf '%s\tALONE\t-\n' "$R" >> gm_results; continue; }
+      FAST_TREE=0
+      # A proposal is usable only if it changes exactly this path to the checked
+      # regular-file blob on the actual chain tip. A skipped request or bad
+      # proposal takes the normal index path, including its independent diff.
+      if [[ "$TREE" =~ ^[0-9a-f]{40}$ ]]; then
+        if RAW=$($G diff-tree -r --no-renames --no-abbrev --raw "$TIP" "$TREE" 2>/dev/null); then
+          if [[ "$RAW" != *$'\n'* && "$RAW" =~ ^:(100644|100755|120000|000000)" 100644 "[0-9a-f]{40}" $B "[AM]$'\t' && "${RAW#*$'\t'}" = "$F" ]]; then
+            FAST_TREE=1; INDEX_TIP=""; PREPARED=$((PREPARED+1))
+          fi
+        fi
       fi
-      # A partial update or a refused commit must rebuild from TIP for the next request.
-      INDEX_TIP=""
-      TREE=$(GIT_INDEX_FILE="$IDX" $G update-index --add --cacheinfo "100644,$B,$F" && GIT_INDEX_FILE="$IDX" $G write-tree) \
-        || { printf '%s\tALONE\t-\n' "$R" >> gm_results; continue; }
-      CHANGES=$($G diff-tree -r --name-status "$TIP" "$TREE")
-      [ "$CHANGES" = "$(printf 'A\t%s' "$F")" ] || [ "$CHANGES" = "$(printf 'M\t%s' "$F")" ] \
-        || { printf '%s\tFAIL\tunexpected change\n' "$R" >> gm_results; continue; }
+      if [ "$FAST_TREE" = 0 ]; then
+        if [ "$INDEX_TIP" != "$TIP" ]; then
+          rm -f "$IDX"
+          GIT_INDEX_FILE="$IDX" $G read-tree "$TIP" || { printf '%s\tALONE\t-\n' "$R" >> gm_results; continue; }
+        fi
+        # A partial update or a refused commit must rebuild from TIP for the next request.
+        INDEX_TIP=""
+        TREE=$(GIT_INDEX_FILE="$IDX" $G update-index --add --cacheinfo "100644,$B,$F" && GIT_INDEX_FILE="$IDX" $G write-tree) \
+          || { printf '%s\tALONE\t-\n' "$R" >> gm_results; continue; }
+        CHANGES=$($G diff-tree -r --name-status "$TIP" "$TREE")
+        [ "$CHANGES" = "$(printf 'A\t%s' "$F")" ] || [ "$CHANGES" = "$(printf 'M\t%s' "$F")" ] \
+          || { printf '%s\tFAIL\tunexpected change\n' "$R" >> gm_results; continue; }
+      fi
       C=$(printf '%s' "$B64" | base64 -d | $G "${ID[@]}" commit-tree "$TREE" -p "$TIP" -p "$H") || { printf '%s\tALONE\t-\n' "$R" >> gm_results; continue; }
-      printf '%s\tOK\t%s\n' "$R" "$C" >> gm_results; TIP=$C; INDEX_TIP=$C
+      printf '%s\tOK\t%s\n' "$R" "$C" >> gm_results; TIP=$C
+      [ "$FAST_TREE" = 1 ] || INDEX_TIP=$C
     done
     T2=$(date +%s.%N)
     if [ "$TIP" != "$MAIN" ]; then
@@ -149,7 +170,7 @@ lead() {
       # trees and blobs (already on GitHub) are not sent again; without it a chain of ten merges uploaded ten trees
       if OUT=$($G -c push.negotiate=true push -q origin "$TIP:refs/heads/main" 2>&1); then
         N=$(grep -c $'\tOK\t' gm_results)
-        echo "group commit: $N merges in one push ($TIP) fetch=$(echo "$T1 - $T0" | bc)s build=$(echo "$T2 - $T1" | bc)s push=$(echo "$(date +%s.%N) - $T2" | bc)s" >&2
+        echo "group commit: $N merges in one push ($TIP) fetch=$(echo "$T1 - $T0" | bc)s build=$(echo "$T2 - $T1" | bc)s push=$(echo "$(date +%s.%N) - $T2" | bc)s prepared=$PREPARED" >&2
       elif printf '%s' "$OUT" | grep -qiE "$RACE"; then
         sleep 1; continue   # main moved (a push from elsewhere): the whole chain again on the new main
       else
