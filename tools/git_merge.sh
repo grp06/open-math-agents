@@ -96,7 +96,7 @@ try_group_build() {
   [[ $mode == use && -z $extra && $limit =~ ^[1-9][0-9]?$ &&
       $expiry =~ ^[1-9][0-9]{9}$ ]] && (( slot <= limit && ${EPOCHSECONDS:-$(date -u +%s)} < expiry )) || return 1
   timeout -k 5 30 python3 -I base/tools/group_commits.py "$MAIN" "$Q/req" "${REQS[@]}" > gm_results || return 1
-  TIP=$(tail -n 1 gm_results | cut -f3)
+  TIP=$(awk -F '\t' '$2 == "OK" {tip=$3} END {print tip}' gm_results)
   [[ "$TIP" =~ ^[0-9a-f]{40}$ ]]
 }
 

@@ -82,11 +82,16 @@ class GroupCommitsTest(unittest.TestCase):
         self.assertFalse(group_commits.verify([c.encode() for c in commits], requests, self.main.encode(), Path.cwd()))
 
     def test_moved_tip_and_unchanged_shortest_rule(self):
-        for main in (self.heads[0], self.heads[1]):
-            with self.subTest(main=main):
-                result = self.build(main)
-                self.assertNotEqual(result.returncode, 0)
-                self.assertEqual(result.stdout, "")
+        result = self.build(self.heads[0])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.splitlines()[0], "0\tRULE\talready on main")
+        self.assertEqual([r.split("\t")[1] for r in result.stdout.splitlines()[1:]], ["OK"] * 3)
+        trailing_duplicate = self.build(self.heads[-1])
+        self.assertEqual(trailing_duplicate.returncode, 0, trailing_duplicate.stderr)
+        self.assertEqual(trailing_duplicate.stdout.splitlines()[-1], "3\tRULE\talready on main")
+        unchanged = self.build(self.heads[1])
+        self.assertNotEqual(unchanged.returncode, 0)
+        self.assertEqual(unchanged.stdout, "")
 
     def test_conflicting_paths_or_heads(self):
         request = self.req / "3"
