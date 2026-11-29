@@ -2,6 +2,7 @@
 # Drive the batch census and shard selector with one lost receipt and one delivered verdict.
 set -euo pipefail
 repo=$(cd "$(dirname "$0")/.." && pwd)
+python3 -I "$repo/tests/test_batch_artifacts.py"
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 export FIXTURE=$scratch REPO=fixture/repo MAX_SHARDS=0
