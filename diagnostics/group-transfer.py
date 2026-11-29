@@ -3,6 +3,7 @@ import base64
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
@@ -45,55 +46,74 @@ with tempfile.TemporaryDirectory() as scratch:
     results = []
     for mode in ('ordinary', 'filtered'):
         copy_repo(recipient, root / f'receiver-{mode}')
+    script = (source / 'tools/git_merge.sh').read_text().split('try_group_build() {', 1)[1]
+    script = 'try_group_build() {' + script.split('\nfor ROUND in ', 1)[0]
+    script += """
+G="git -C base"; MAXCHAIN=60; RACE="non-fast-forward"; MYREPO=$(git -C base rev-parse --absolute-git-dir)
+ID=(-c user.name=fixture -c user.email=fixture@example.test)
+lead
+"""
+    # Pin only the main ref read to the historical start of this group. The
+    # checkout's push URL is a local repository and the workflow has read access.
+    shim = root / 'bin'; shim.mkdir()
+    (shim/'git').write_text("""#!/usr/bin/env bash
+args=()
+for arg in "$@"; do
+  if [[ $arg == '+refs/heads/main:refs/oma/main' ]]; then arg="+$FIXTURE_MAIN:refs/oma/main"; fi
+  args+=("$arg")
+done
+exec /usr/bin/git "${args[@]}"
+""")
+    (shim/'git').chmod(0o755)
     for i, group in enumerate(groups):
-        rows = group['members']
-        modes = ['ordinary','filtered'] if i % 2 == 0 else ['filtered','ordinary']
-        timings = {}
-        for mode in modes:
-            work = root / f'{i}-{mode}'; work.mkdir()
-            writer = work / 'base'; copy_repo(seed, writer)
-            store = root / f'receiver-{mode}'
-            git(store, 'update-ref', 'refs/heads/review', group['before'])
-            # Each leader has checked its own head before taking the main lock.
-            git(writer, 'fetch', '-q', '--no-tags', '--depth=1', 'origin', rows[0]['head'])
-            extra = []
-            blobs = []
-            if mode == 'filtered':
-                git(writer, 'config', 'remote.origin.promisor', 'true')
-                git(writer, 'config', 'remote.origin.partialclonefilter', 'blob:none')
-                extra = ['--filter=blob:none']
-                blobs = [r['blob'] for r in rows]
-            req = work/'requests';req.mkdir()
-            names = []
-            for j, r in enumerate(rows):
-                names.append(str(j))
-                title = base64.b64encode(f"review (#{r['pr']})".encode()).decode()
-                (req/str(j)).write_text('\t'.join([str(r['pr']),r['head'],r['path'],r['mode'],'1',title,'-'])+'\n')
-            start = time.monotonic()
-            git(writer, 'fetch', '-q', '--no-tags', '--depth=1', *extra, 'origin',
-                '+'+group['before']+':refs/oma/main', *[r['head'] for r in rows[1:]], *blobs)
-            fetched = time.monotonic()
-            trace = work/'trace.jsonl'; env=dict(os.environ, GIT_TRACE2_EVENT=str(trace))
-            out = subprocess.check_output(['python3','-I',source/'tools/group_commits.py',group['before'],req,*names], cwd=work,env=env,text=True)
-            built = time.monotonic()
-            prior = group['before']; commits=[]
-            for r,line in zip(rows,out.splitlines(),strict=True):
-                _, result, oid = line.split('\t'); assert result=='OK'
-                assert git(writer,'show','-s','--format=%T %P',oid).split()==[r['tree'],prior,r['head']]
-                prior=oid;commits.append(oid)
-            prepush = time.monotonic()
-            git(writer,'-c','push.negotiate=true','push','-q',store.as_uri(),prior+':refs/heads/review',env=env)
-            pushed = time.monotonic()
-            assert git(store,'rev-parse','refs/heads/review')==prior
-            for r,oid in zip(rows,commits,strict=True):
-                assert git(store,'rev-parse',oid+'^{tree}')==r['tree']
-                assert git(store,'rev-parse',oid+':'+r['path'])==r['blob']
-                assert git(store,'cat-file','-t',r['blob'])=='blob'
-            commands = [json.loads(l) for l in trace.read_text().splitlines()]
-            fetches = [e for e in commands if e.get('event')=='start' and 'fetch' in e.get('argv',[])]
-            timings[mode] = dict(fetch=round(fetched-start,3),build=round(built-fetched,3),local_push=round(pushed-prepush,3),
-                                 subsequent_fetch_processes=len(fetches))
-            shutil.rmtree(work)
+        rows = group['members']; timings = {}
+        slots = root / f'cohort-{i}'; slots.mkdir()
+        for j, row in enumerate(rows,1):
+            slot = slots / f'base_{j}'; copy_repo(seed, slot)
+            git(slot,'fetch','-q','--no-tags','--depth=1','origin',row['head'])
+            assert git(slot,'rev-parse',row['head']+':'+row['path']) == row['blob']
+            assert git(slot,'cat-file','-t',row['blob']) == 'blob'
+        for mode in (('ordinary','filtered') if i%2==0 else ('filtered','ordinary')):
+            host=root/f'{i}-{mode}'; host.mkdir()
+            policy=host/'base/.github'; policy.mkdir(parents=True)
+            (policy/'merger-group-build').write_text('use 56 4102444800\n')
+            if mode=='filtered': (policy/'merger-filtered-groups').write_text('use 1 4102444800\n')
+            work=host/'work_1';work.mkdir(); writer=host/'base_1'
+            copy_repo(slots/'base_1',writer); (work/'base').symlink_to(writer)
+            shutil.copy2(source/'tools/group_commits.py',writer/'tools')
+            store=root/f'receiver-{mode}'
+            git(store,'update-ref','refs/heads/main',group['before'])
+            git(writer,'remote','set-url','--push','origin',store.as_uri())
+            spool=host/'spool';(spool/'req').mkdir(parents=True);(spool/'res').mkdir()
+            prior_config=(writer/'.git/config').read_bytes()
+            for j,row in enumerate(rows,1):
+                src=host/f'base_{j}'
+                if j!=1:src.symlink_to(slots/f'base_{j}',target_is_directory=True)
+                title=base64.b64encode(f"review (#{row['pr']})".encode()).decode()
+                fields=[str(row['pr']),row['head'],row['path'],row['mode'],str(os.getpid()),title,str(src/'.git')]
+                (spool/'req'/f'{j:04}').write_text('\t'.join(fields)+'\n')
+            env=dict(os.environ,PATH=str(shim)+os.pathsep+os.environ['PATH'],GITHUB_WORKSPACE=str(host),
+                     Q=str(spool),FIXTURE_MAIN=group['before'])
+            start=time.monotonic()
+            run=subprocess.run(['bash','-u','-c',script],cwd=work,env=env,text=True,capture_output=True,timeout=75)
+            elapsed=time.monotonic()-start
+            assert run.returncode==0,run.stderr
+            timing=re.search(r'group commit: (\d+) merges .* fetch=([.\d]+)s build=([.\d]+)s push=([.\d]+)s builder=(\w+)',run.stderr)
+            assert timing and timing[5]==('group' if mode=='ordinary' else 'filtered'),run.stderr
+            assert int(timing[1])==len(rows)
+            parent=group['before']
+            for j,row in enumerate(rows,1):
+                receipt=(spool/'res'/f'{j:04}').read_text().split()
+                assert receipt[0]=='OK'
+                oid=receipt[1]
+                assert git(store,'show','-s','--format=%T %P',oid).split()==[row['tree'],parent,row['head']]
+                assert git(store,'rev-parse',oid+':'+row['path'])==row['blob']
+                parent=oid
+            assert git(store,'rev-parse','main')==parent
+            assert (writer/'.git/config').read_bytes()==prior_config
+            timings[mode]=dict(fetch=float(timing[2]),build=float(timing[3]),local_push=float(timing[4]),elapsed=round(elapsed,3))
+            shutil.rmtree(host)
         results.append(dict(group=group['after'],count=len(rows),timing=timings))
         print(results[-1],flush=True)
+        shutil.rmtree(slots)
     Path('group-transfer.json').write_text(json.dumps(results,indent=2)+'\n')
