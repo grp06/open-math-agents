@@ -1,0 +1,152 @@
+[
+  {
+    "pr": 17578,
+    "head": "47b6e2b8595d840fb4991d7ff00d04bc39743d55",
+    "merge": "aff43ddc7a18a53a107a3eb647d99a75717089f8",
+    "observed_verdict": "accepted"
+  },
+  {
+    "pr": 17824,
+    "head": "24a46925f8fe68ba3961eff71fe01434c99b7515",
+    "merge": "acb87136c918bc88ffe93e859e68e56450fe7ffc",
+    "observed_verdict": "rejected"
+  },
+  {
+    "pr": 17879,
+    "head": "fd82283d565ff782a199abe83f45885e040ede98",
+    "merge": "d56d48c4f6b9e04f4b1d6f2b5169b79077b42abf",
+    "observed_verdict": "accepted"
+  },
+  {
+    "pr": 18060,
+    "head": "e9ba65e6328adcf7aff7b7523a92229d857949af",
+    "merge": "5dad0d8910b3b8441a138d1f7317a9fe9f8c0c6c",
+    "observed_verdict": "rejected"
+  },
+  {
+    "pr": 18092,
+    "head": "9fe7f220e62fcd5f06240b5f5f3d4d182afea12d",
+    "merge": "77f006de9df02b96493dcd38d0a162d3f4250881",
+    "observed_verdict": "rejected"
+  },
+  {
+    "pr": 18185,
+    "head": "6bd03ded85ad139fc1afa550c4a96ab387627e74",
+    "merge": "fee99cac0ad542a95e60738eea5dc0a29473b0c4",
+    "observed_verdict": "rejected"
+  },
+  {
+    "pr": 18296,
+    "head": "4834c66c1e2344c677e9a0c2373c1a1e0ba58263",
+    "merge": "6421381628d9d2482a5bff063dacfc76dbc6812c",
+    "observed_verdict": "accepted"
+  },
+  {
+    "pr": 18381,
+    "head": "30d76229b09965ff933812775aff7c13b639f728",
+    "merge": "75acff50be7daa69c9163fd9294925c6bc5f386a",
+    "observed_verdict": "accepted"
+  },
+  {
+    "pr": 18404,
+    "head": "8e64247664a79c56c26c31570e63cf6688bcf882",
+    "merge": "d540538382af0d58e220f2b0e36e387c1225d62c",
+    "observed_verdict": "rejected"
+  },
+  {
+    "pr": 18697,
+    "head": "1476b4bf9c099f0d399fa7d51eda45f789209196",
+    "merge": "818decb749d6429d7210f2960e2ba05bf471bb6f",
+    "observed_verdict": "accepted"
+  },
+  {
+    "pr": 18716,
+    "head": "e20a59de5d1e5c3830234ff7ae110ebbdb4311fb",
+    "merge": "99b487f7a8a4f108cd2afec7120f49385f425324",
+    "observed_verdict": "accepted"
+  },
+  {
+    "pr": 18739,
+    "head": "7e635873aa85e05cf23acafc564894d38099ae8d",
+    "merge": "dcbe3ad2d12628f30928068bce9f1988a1e97155",
+    "observed_verdict": "accepted"
+  },
+  {
+    "pr": 18772,
+    "head": "aca4ba174fea21a4664b69803f52f3e9789fcfa4",
+    "merge": "98febe4b644c8d3ef0540ec8c87212543c712d28",
+    "observed_verdict": "rejected"
+  },
+  {
+    "pr": 18806,
+    "head": "9bb0a67725ea7b6cfa8110c286f2bf70d49b93cf",
+    "merge": "a89da6b15efd86d10e9ff2fdf97e57ceb5a72177",
+    "observed_verdict": "accepted"
+  },
+  {
+    "pr": 20296,
+    "head": "79d5df71c981c9ccacb58b162255383d124cb93f",
+    "merge": "516707c8d2581d5c3e4a6db8e1b4956907596d01",
+    "observed_verdict": "rejected"
+  },
+  {
+    "pr": 21397,
+    "head": "d4a68649940cf1bf9c4e47b2fb386d188e1010e2",
+    "merge": "9faa6d15b8af781e186836ab8ccf3d98b96d5634",
+    "observed_verdict": "accepted"
+  },
+  {
+    "pr": 21538,
+    "head": "8991852a9acbb7cfde97576c84f80a6fc5804034",
+    "merge": "92353b0e82845e75fe1a440fac6ef88c9a8a7d76",
+    "observed_verdict": "rejected"
+  },
+  {
+    "pr": 21854,
+    "head": "895e33a054c59c202cf8ad893ae8ec638524d06f",
+    "merge": "0c5f5a23d792f2deb666270c46ee0b6a623f15a7",
+    "observed_verdict": "accepted"
+  },
+  {
+    "pr": 22135,
+    "head": "2462a0e96da85d3629158b1d8d200b1ecd7bf3d7",
+    "merge": "a347cd8df9d793914cc9f5173b59b0f773d0a479",
+    "observed_verdict": "accepted"
+  },
+  {
+    "pr": 22285,
+    "head": "aaead3aaba65afa2696936f24392669f265e5b26",
+    "merge": "0fbb3dc4b15dbe17f6d1c9322ccab6834a955576",
+    "observed_verdict": "rejected"
+  },
+  {
+    "pr": 22430,
+    "head": "5fe5d09a2c6cea89a1507cb75c6788f6e66f8119",
+    "merge": "286cd0d7b48a50909417d03c9e0bd8ed5940ed08",
+    "observed_verdict": "accepted"
+  },
+  {
+    "pr": 22471,
+    "head": "125cfa0e5e239b9dd85cb58d5205cb51113e6c74",
+    "merge": "86e9aae0b66fdac42bb90399b4f3de2a828a1b4d",
+    "observed_verdict": "rejected"
+  },
+  {
+    "pr": 22610,
+    "head": "44e77210c194cdfc7eacf7db37f1cd352944cc25",
+    "merge": "127052f94b3a5bd60d83d4ada8c7cfec54c21663",
+    "observed_verdict": "rejected"
+  },
+  {
+    "pr": 22669,
+    "head": "78230eed36eeab04749f232ed3d201c6bba1b290",
+    "merge": "db0ae8e6621b412f8867b731fba2c5a293cd7af1",
+    "observed_verdict": "accepted"
+  },
+  {
+    "pr": 22816,
+    "head": "129298a7f8c4cb9aecdad6a9a304b8ecc50fa2bd",
+    "merge": "fe85170f4032687212ad9ae71139d7352b7a5c71",
+    "observed_verdict": "accepted"
+  }
+]
