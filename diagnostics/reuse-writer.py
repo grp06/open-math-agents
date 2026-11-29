@@ -72,6 +72,9 @@ with tempfile.TemporaryDirectory() as tmp:
     seed = root / "seed"
     seed.mkdir()
     git(seed, "init", "-q")
+    # actions/checkout disables automatic GC in the production clone.
+    git(seed, "config", "gc.auto", "0")
+    git(seed, "config", "maintenance.auto", "false")
     git(seed, "remote", "add", "origin", remote)
     git(seed, "remote", "set-url", "--push", "origin", "/dev/null")
     git(seed, "fetch", "-q", "--no-tags", "--depth=1", "origin", fixture["seed"])
