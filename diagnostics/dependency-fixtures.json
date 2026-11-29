@@ -1,0 +1,38 @@
+[
+  {
+    "pr": 20051,
+    "head": "7cb3c48b5a083cf0114e2d6c468ad4a53704069f",
+    "path": "proofs/oeis-a135335.lean",
+    "parent": "statements/oeis-a135335.lean"
+  },
+  {
+    "pr": 20100,
+    "head": "12e50a5bb498feb1eff54cd8beaffc02c8bd2093",
+    "path": "proofs/oeis-a257072.lean",
+    "parent": "statements/oeis-a257072.lean"
+  },
+  {
+    "pr": 24021,
+    "head": "c825ee0478b9880953aadb85be823823c21e8745",
+    "path": "proofs/Erdos393.erdos_393.variants.berend_osgood.R1.H3.lean",
+    "parent": "reductions/Erdos393.erdos_393.variants.berend_osgood.R1.lean"
+  },
+  {
+    "pr": 31560,
+    "head": "15be28fa5347e91f6d6888fffb4e21807e60b44e",
+    "path": "proofs/oeis-a166268.lean",
+    "parent": "statements/oeis-a166268.lean"
+  },
+  {
+    "pr": 39158,
+    "head": "b49fa88239a63c13b7693fdf894683ce7cee6479",
+    "path": "proofs/Erdos142.erdos_142.variants.lower.R2.H1.R1.H2.R2.H3.R3.H2.lean",
+    "parent": "reductions/Erdos142.erdos_142.variants.lower.R2.H1.R1.H2.R2.H3.R3.lean"
+  },
+  {
+    "pr": 40435,
+    "head": "6b79aa3c2c6d15dff5cadd8dc4dac689a3243310",
+    "path": "proofs/Erdos142.erdos_142.variants.lower.R1.H2.R1.H1.R1.H1.R2.H2.lean",
+    "parent": "reductions/Erdos142.erdos_142.variants.lower.R1.H2.R1.H1.R1.H1.R2.lean"
+  }
+]
