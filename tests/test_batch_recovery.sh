@@ -56,3 +56,23 @@ record "$BC/result" 1 m1 "$lost"
 jq -e --arg head "$lost" '.pr == 1 and .head == $head and .rechecked and .verdict == "rejected"' "$BC/verdicts.jsonl" >/dev/null
 [[ -z $(pick 2) ]]
 echo 'Only the lost decision was checked again, and the new receipt drained it.'
+
+# The discovery step fetches only unseen, eligible merge refs. A different
+# revision of the same PR and an undelivered batch receipt still need review.
+(
+  mkdir -p "$scratch/offline"
+  printf '#!/bin/sh\nexit 0\n' > "$scratch/offline/git"
+  chmod +x "$scratch/offline/git"; export PATH="$scratch/offline:$PATH"
+  : > "$BC/meta.tsv"
+  printf '1 %s m1\n2 %s m2\n2 %s m3\n3 %s m4\n4 %s m5\n' \
+    "$lost" "$reviewed" "$lost" "$queued" "$lost" > "$BC/open.txt"
+  printf '3\t%s\twhen\n' "$queued" > "$BC/rej.tsv"
+  printf 'm5\t%s\t1\t1\tstatements/seen.lean\t1\n' "$lost" > "$BC/meta.tsv"
+  describe
+  printf '1 %s m1\n2 %s m3\n' "$lost" "$lost" > "$BC/expected"
+  cmp "$BC/expected" "$BC/new.txt"
+  mv "$BC/reviewed.tsv" "$BC/saved-reviewed"
+  describe
+  printf '1 %s m1\n2 %s m2\n2 %s m3\n' "$lost" "$reviewed" "$lost" > "$BC/expected"
+  cmp "$BC/expected" "$BC/new.txt"
+)

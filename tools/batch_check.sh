@@ -162,7 +162,15 @@ sys.exit(0 if d.get("verdict") in ("rejected", "fault") and (r.startswith("does 
 # describe(): for each open pull request's merge commit not described yet, one line of meta.tsv:
 # merge, head, head commit time, number of changed paths, the path (when there is one), touches proofs/reductions/statements
 describe() {
-  awk 'FILENAME == ARGV[1] {seen[$1] = 1; next} !($3 in seen)' "$BC/meta.tsv" "$BC/open.txt" > "$BC/new.txt"
+  # pick() already skips these exact PR + head pairs. Exclude them before
+  # every shard fetches their merge commits. Keep open.txt intact for
+  # publication, and leave historical batch receipts to the recovery rules.
+  local reviewed="$BC/reviewed.tsv"
+  [[ -r "$reviewed" ]] || reviewed=/dev/null
+  awk 'FILENAME == ARGV[1] || FILENAME == ARGV[2] {if (NF >= 2) answered[$1, $2] = 1; next}
+       FILENAME == ARGV[3] {seen[$1] = 1; next}
+       !(($1, $2) in answered) && !($3 in seen)' \
+    "$reviewed" "$BC/rej.tsv" "$BC/meta.tsv" "$BC/open.txt" > "$BC/new.txt"
   [ -s "$BC/new.txt" ] || return 0
   # merge commits not held yet (refs are compared, not objects: asking a partial clone for a missing object fetches it)
   git -C "$WS" for-each-ref --format='%(refname:lstrip=3) %(objectname)' refs/oma/m/ > "$BC/fetched.txt"
