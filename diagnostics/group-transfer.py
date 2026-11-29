@@ -58,7 +58,7 @@ with tempfile.TemporaryDirectory() as scratch:
     capture.write_text('#!/usr/bin/env bash\nset -o pipefail\ntee "$WRITER_WIRE" | git receive-pack "$@"\n')
     capture.chmod(0o755)
     results = []
-    for mode in ('ordinary', 'filtered'):
+    for mode in ('ordinary', 'filtered', 'retry'):
         copy_repo(recipient, root / f'receiver-{mode}')
     script = (source / 'tools/git_merge.sh').read_text().split('try_group_build() {', 1)[1]
     script = 'try_group_build() {' + script.split('\nfor ROUND in ', 1)[0]
@@ -87,11 +87,11 @@ exec /usr/bin/git "${args[@]}"
             git(slot,'fetch','-q','--no-tags','--depth=1','origin',row['head'])
             assert git(slot,'rev-parse',row['head']+':'+row['path']) == row['blob']
             assert git(slot,'cat-file','-t',row['blob']) == 'blob'
-        for mode in (('ordinary','filtered') if i%2==0 else ('filtered','ordinary')):
+        for mode in (('ordinary','filtered','retry') if i%2==0 else ('retry','filtered','ordinary')):
             host=root/f'{i}-{mode}'; host.mkdir()
             policy=host/'base/.github'; policy.mkdir(parents=True)
             (policy/'merger-group-build').write_text('use 56 4102444800\n')
-            if mode=='filtered': (policy/'merger-filtered-groups').write_text('use 1 4102444800\n')
+            if mode!='ordinary': (policy/'merger-filtered-groups').write_text('use 1 4102444800\n')
             work=host/'work_1';work.mkdir(); writer=host/'base_1'
             copy_repo(slots/'base_1',writer); (work/'base').symlink_to(writer)
             shutil.copy2(source/'tools/group_commits.py',writer/'tools')
@@ -108,13 +108,21 @@ exec /usr/bin/git "${args[@]}"
                 fields=[str(row['pr']),row['head'],row['path'],row['mode'],str(os.getpid()),title,str(src/'.git')]
                 (spool/'req'/f'{j:04}').write_text('\t'.join(fields)+'\n')
             env=dict(os.environ,PATH=str(shim)+os.pathsep+os.environ['PATH'],GITHUB_WORKSPACE=str(host),
-                     Q=str(spool),FIXTURE_MAIN=group['before'],WRITER_WIRE=str(host/'wire'))
+                     Q=str(spool),MEASURE_RECOVERY='1' if mode=='retry' else '0',FIXTURE_MAIN=group['before'],WRITER_WIRE=str(host/'wire'))
             start=time.monotonic()
             run=subprocess.run(['bash','-u','-c',script],cwd=work,env=env,text=True,capture_output=True,timeout=75)
             elapsed=time.monotonic()-start
             assert run.returncode==0,run.stderr
             timing=re.search(r'group commit: (\d+) merges .* fetch=([.\d]+)s build=([.\d]+)s push=([.\d]+)s builder=(\w+)',run.stderr)
-            assert timing and timing[5]==('group' if mode=='ordinary' else 'filtered'),run.stderr
+            if not timing:
+                assert mode=='filtered' and 'unpack failed' in run.stderr and 'from promisor remote' in run.stderr,run.stderr
+                assert git(store,'rev-parse','main')==group['before']
+                assert all((spool/'res'/f'{j:04}').read_text().split()==['ALONE','-'] for j in range(1,len(rows)+1))
+                timings[mode]=dict(incomplete_pack=True,individual_retries=len(rows),elapsed=round(elapsed,3))
+                shutil.rmtree(host)
+                continue
+            retried='incomplete pack refused, retrying the group' in run.stderr
+            assert timing[5]==('group' if mode=='ordinary' or retried else 'filtered'),run.stderr
             assert int(timing[1])==len(rows)
             parent=group['before']
             for j,row in enumerate(rows,1):
@@ -131,7 +139,7 @@ exec /usr/bin/git "${args[@]}"
             pack=wire.index(b'PACK')
             version,objects=struct.unpack('>II',wire[pack+4:pack+12])
             assert version in (2,3) and objects>=len(rows), (version,objects)
-            timings[mode].update(wire_bytes=len(wire),pack_bytes=len(wire)-pack,pack_objects=objects)
+            timings[mode].update(group_retried=retried,wire_bytes=len(wire),pack_bytes=len(wire)-pack,pack_objects=objects)
             if (work/'gm-filtered.git').is_dir():
                 timings[mode]['scratch_kib'] = int(subprocess.check_output(['du','-sk',work/'gm-filtered.git']).split()[0])
             shutil.rmtree(host)

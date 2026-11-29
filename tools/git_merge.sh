@@ -202,7 +202,7 @@ prepare_group() {
 # The leader, holding the main lock: every live request in the spool (oldest first, at most MAXCHAIN) in one push.
 lead() {
   local TRY REQS R P H F M PID B64 SRC MAIN TIP C TREE CHANGES RES OUT HEADS INDEX_TIP BUILDER N=0 IDX="$PWD/gm_index_lead"
-  local stage="$PWD/gm-filtered.git" transfer_note=""
+  local stage="$PWD/gm-filtered.git" transfer_note="" full_retry=0
   local -a push_context=()
   find "$Q/res" -type f -mmin +30 -delete 2>/dev/null   # results nobody came back for
   for TRY in 1 2 3 4 5 6 7 8 9 10; do
@@ -216,7 +216,7 @@ lead() {
     # main and every head not here yet, in one fetch
     T0=$(date +%s.%N)
     push_context=(); transfer_note=""
-    if ! try_filtered_group; then prepare_group || { sleep 5; continue; }; fi
+    if (( full_retry )) || ! try_filtered_group; then prepare_group || { sleep 5; continue; }; fi
     T2=$(date +%s.%N)
     if [ "$TIP" != "$MAIN" ]; then
       # push.negotiate: find what GitHub already has through the fetch protocol, which sees refs/pull/*, so the heads'
@@ -224,6 +224,13 @@ lead() {
       if OUT=$($G "${push_context[@]}" -c push.negotiate=true push -q origin "$TIP:refs/heads/main" 2>&1); then
         N=$(grep -c $'\tOK\t' gm_results)
         echo "group commit: $N merges in one push ($TIP) fetch=$(echo "$T1 - $T0" | bc)s build=$(echo "$T2 - $T1" | bc)s push=$(echo "$(date +%s.%N) - $T2" | bc)s builder=$BUILDER$transfer_note" >&2
+      elif [[ ${MEASURE_RECOVERY:-0} == 1 && $BUILDER == filtered &&
+              $OUT == *"from promisor remote"* && $OUT == *"unpack failed"* ]]; then
+        # The receiver refused the pack before updating its ref. Rebuild on its
+        # current main using complete objects under the ordinary writer lock.
+        full_retry=1
+        echo "filtered transfer: incomplete pack refused, retrying the group" >&2
+        continue
       elif printf '%s' "$OUT" | grep -qiE "$RACE"; then
         sleep 1; continue   # main moved (a push from elsewhere): the whole chain again on the new main
       else
