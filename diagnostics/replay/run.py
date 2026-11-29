@@ -175,6 +175,11 @@ class Replay:
                 return dict(row, outcome="not_shorter")
 
         time.sleep(max(0,pre-(time.monotonic()-start)))
+        ticket=os.environ.get("OMA_ORDER_TICKET")
+        if ticket:
+            tmp=Path(ticket+".path.tmp")
+            tmp.write_text(e["path"]+"\n")
+            tmp.replace(ticket+".path")
         t=time.monotonic()
         command_line = [sys.executable, "-I", str(self.trusted/"tools/lint.py"), e["path"], str(self.catalogue)]
         if "REPLAY_LINT_IDS" in self.env:
@@ -190,6 +195,10 @@ class Replay:
         row["lint_seconds"]=time.monotonic()-t
         row["lint_digest"]=hashlib.sha256(json.dumps(decision,sort_keys=True).encode()).hexdigest()
         if not decision["ok"]:return dict(row,outcome="lint_rejected")
+        if ticket:
+            began=time.monotonic()
+            command([sys.executable,"-I",HERE.parents[1]/"tools/wait_merger_turn.py",ticket,e["path"]])
+            row["order_wait"]=time.monotonic()-began
         # Execute the actual per-path locks, duplicate/length checks, checked
         # tree construction, serialized group push and retry logic.
         env=dict(self.env,PR=str(e["pr"]),HEAD_SHA=e["head"],FPATH=e["path"],MODE=e["mode"],TITLE=e["path"])

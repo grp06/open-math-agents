@@ -103,6 +103,14 @@ else
 fi
 touch "$ROOT/queue.tsv"
 SLOTS=${SLOTS:-32}; declare -A SPID; LAST_REFRESH=0; LAST_OLD=0; OLDJOBS=1; LAST_CREDIT=0; REQ_SHA=""; LAST_PENDING=0; CPID=""
+ORDERED=${OMA_ORDERED_WRITER:-0}; SERIAL_GREEN=${OMA_SERIALIZE_GREEN_HEADS:-0}
+declare -A SLOT_HEADS=()
+if [[ $ORDERED == 1 ]]; then
+  source "$ROOT/base/tools/merger_order.sh" || exit 1
+  ORDER_DIR=$(mktemp -d "$ROOT/merger-order.XXXXXXXX") || exit 1
+  ORDER_SEQ=0
+fi
+if [[ $SERIAL_GREEN == 1 ]]; then source "$ROOT/base/tools/merger_pick.sh" || exit 1; fi
 wait_slots() { local i; for i in $(seq 1 "$SLOTS"); do [ -n "${SPID[$i]:-}" ] && wait "${SPID[$i]}" 2>/dev/null; SPID[$i]=""; done; }
 iso() { date -u -d "@$1" +%Y-%m-%dT%H:%M:%SZ; }
 nap() { local S=$1 L=$(( END - $(date -u +%s) )); [ "$S" -gt "$L" ] && S=$L; [ "$S" -gt 0 ] && sleep "$S"; return 0; }
@@ -479,14 +487,24 @@ while [ "$(date -u +%s)" -lt "$END" ]; do
   for i in $(seq 1 "$SLOTS"); do
     if [ -n "${SPID[$i]:-}" ] && kill -0 "${SPID[$i]}" 2>/dev/null; then BUSY=$((BUSY + 1)); continue; fi
     [ -n "${SPID[$i]:-}" ] && wait "${SPID[$i]}" 2>/dev/null; SPID[$i]=""
+    if [[ $SERIAL_GREEN == 1 ]]; then unset "SLOT_HEADS[$i]"; fi
     [ "$QI" -lt "${#QL[@]}" ] && [ ! -e "$ROOT/budget_low" ] && [ "$BUSY" -lt "$(cat "$ROOT/slots_cap" 2>/dev/null || echo "$SLOTS")" ] || continue
+    if [[ $SERIAL_GREEN == 1 ]]; then pick_merger_row || continue; fi
     IFS=$'\t' read -r ID SHA ATT URL UPD CONC TITLE MODE <<< "${QL[$QI]}"; QI=$((QI + 1))
     [ -e "done/$ID.$ATT" ] && continue
     touch "done/$ID.$ATT"
     OLD=0; [ "$(date -u -d "$UPD" +%s 2>/dev/null || echo 0)" -lt "$START" ] && OLD=1
     [ -n "${MODE:-}" ] && OLD=0   # requeued runs: checked by hand to have no verdict (or a refused merge)
     sync_slot "$i"
-    verdict "$ID" "$SHA" "$ATT" "$URL" "$OLD" "$i" "$CONC" "$TITLE" "${MODE:-}" & SPID[$i]=$!; BUSY=$((BUSY + 1))
+    if [[ $SERIAL_GREEN == 1 && -n ${PICKED_HEAD:-} ]]; then SLOT_HEADS[$i]=$PICKED_HEAD; fi
+    if [[ $ORDERED == 1 ]]; then
+      reserve_merger_turn || exit 1
+      ordered_verdict "$ID" "$SHA" "$ATT" "$URL" "$OLD" "$i" "$CONC" "$TITLE" "${MODE:-}" & SPID[$i]=$!
+      exec {ORDER_FD}>&-
+    else
+      verdict "$ID" "$SHA" "$ATT" "$URL" "$OLD" "$i" "$CONC" "$TITLE" "${MODE:-}" & SPID[$i]=$!
+    fi
+    BUSY=$((BUSY + 1))
   done
   echo "$BUSY" > "$ROOT/busy"
   # the queue on disk, for the saved state and the pending list (written by the pollers' side)

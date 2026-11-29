@@ -1,7 +1,7 @@
 name: Compare trusted lint and merger capacity
 on:
   push:
-    branches: [benchmark/contested-capacity]
+    branches: [benchmark/ordered-writer-trial]
 permissions:
   contents: read
 jobs:
@@ -13,17 +13,18 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {slots: 32, index: 0, trial: base-a}
-          - {slots: 32, index: 0, trial: base-b}
-          - {slots: 32, index: 1, trial: cache32}
-          - {slots: 40, index: 1, trial: cache40}
+          - {slots: 32, index: 0, serial: 0, trial: ordered-base, cohort: contested}
+          - {slots: 32, index: 1, serial: 1, trial: ordered-fast32, cohort: contested}
+          - {slots: 40, index: 1, serial: 1, trial: ordered-fast40, cohort: contested}
+          - {slots: 32, index: 1, serial: 1, trial: ordered-distributed32, cohort: distributed}
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - name: Replay one production cohort against a disposable Git remote
         env:
-          COHORT: contested
+          COHORT: ${{ matrix.cohort }}
+          TRIAL_SERIAL: ${{ matrix.serial }}
           TRIAL_SLOTS: ${{ matrix.slots }}
           INDEX: ${{ matrix.index }}
         run: python3 -B diagnostics/bench_dispatch.py "$INDEX" results

@@ -61,6 +61,10 @@ mapfile -t D < decision.txt
 VERDICT="${D[0]}"; FPATH="${D[1]}"; KIND="${D[2]}"; POL="${D[3]}"; REASON="${D[4]}"; MODE="${D[5]:-new}"
 [ "$VERDICT" = "stale" ] && { echo "skip: stale (head moved)"; exit 0; }
 PID="$(basename "$FPATH" .lean)"
+if [[ -n ${OMA_ORDER_TICKET:-} && "$VERDICT" = accepted ]]; then
+  printf '%s\n' "$FPATH" > "$OMA_ORDER_TICKET.path.tmp"
+  mv "$OMA_ORDER_TICKET.path.tmp" "$OMA_ORDER_TICKET.path"
+fi
 # Defence in depth: re-run the linter from main (trusted code) on the exact file at the checked commit.
 # Its verdict on kind and polarity replaces whatever the untrusted artifact claimed.
 tick decide
@@ -98,6 +102,9 @@ fi
 tick lint
 case "$VERDICT" in
   accepted)
+    if [[ -n ${OMA_ORDER_TICKET:-} ]]; then
+      python3 -I base/tools/wait_merger_turn.py "$OMA_ORDER_TICKET" "$FPATH"
+    fi
     # Everything Lean accepts is merged and credited at once (no human gate). A proof of an open problem shows
     # on the site as "proof accepted, statement being verified" until its formal statement is checked against
     # the original problem (content/open_review.json); a statement merged here is checked the same way.
