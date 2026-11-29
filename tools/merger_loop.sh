@@ -314,6 +314,7 @@ refresh() {  # main moved on (merges): pull it; each verdict slot's copy is sync
   ) 7> "$ROOT/base.lock"
   BASE_REV=$(git -C "$ROOT/base" rev-parse HEAD 2>/dev/null || date +%s%N)
   TOOLS_REV=$(git -C "$ROOT/base" rev-parse HEAD:tools 2>/dev/null || echo "$BASE_REV")
+  use_reviewed_checkout_revision
 }
 declare -A SYNCED=() SYNCED_AT=() SYNC_RETRY=() SYNC_PIDS=() SYNC_REVS=()
 COLD_SYNC=""
@@ -713,21 +714,7 @@ while [ "$(date -u +%s)" -lt "$END" ]; do
     # A paginated list of open PRs can omit an open head while other PRs
     # merge between pages. The verdict worker reads its PR directly.
     DROPPED=0
-    : > next.tsv
-    while IFS=$'\t' read -r ID SHA ATT URL UPD CONC TITLE MODE; do
-      [ -n "$ID" ] || continue
-      [ -n "$CONC" ] || { echo "$ID" >> watch.txt; continue; }   # not finished yet
-      [ "$CONC" = skipped ] && continue   # check-proof switched off (vars.OMA_CHECK_PROOF): the batch checker answers
-      # a fork's first run waiting for approval never runs (no artifact, no verdict): the batch checker answers it
-      [ "$CONC" = action_required ] && { touch "done/$ID.$ATT"; continue; }
-      [ -e "done/$ID.$ATT" ] && continue
-      [ -s pending.txt ] && grep -qx "$SHA" pending.txt 2>/dev/null && { touch "done/$ID.$ATT"; continue; }   # an old verdict job reports it
-      N=999999; [[ "$TITLE" =~ ([0-9]+)$ ]] && N=${BASH_REMATCH[1]}
-      # rejections and faults first: they merge nothing, so the filing order does not apply to them, and their authors
-      # should hear at once; accepted runs stay oldest pull request first
-      P=1; [ "$CONC" = success ] || [ -n "${MODE:-}" ] || P=0
-      printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$P" "$N" "$ID" "$SHA" "$ATT" "$URL" "$UPD" "$CONC" "$TITLE" "${MODE:-}" >> next.tsv
-    done < all.tsv
+    rank_merger_queue
     # one check-proof run per pull request: the newest (an older run is of an older head, which verdict_one.sh would
     # only find stale after an API call); runs of the batch checker and requeued runs are kept
     sort -t$'\t' -k2,2n -k3,3nr next.tsv | awk -F'\t' -v D="$ROOT/done" '$10 != "" || $2 == 999999 || !seen[$2]++ {print; next} {print D "/" $3 "." $5 > "dupes.txt"}' > next_u.tsv
