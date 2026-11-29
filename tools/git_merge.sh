@@ -139,6 +139,11 @@ try_filtered_group() {
   [[ ${#REQS[@]} -ge 4 && -n ${GITHUB_WORKSPACE:-} && $slot =~ ^[1-9][0-9]*$ && -r $policy ]] || return 1
   read -r mode limit until extra < "$policy" && [[ $mode == use && -z $extra && $limit =~ ^[1-9][0-9]?$ &&
       $until =~ ^[1-9][0-9]{9}$ ]] && (( slot <= limit && ${EPOCHSECONDS:-$(date -u +%s)} < until )) || return 1
+  transfer_note=" filtered-fallback"
+  local free
+  free=$(df -Pm "$PWD" | awk 'NR == 2 {print $4}') || return 1
+  [[ $free =~ ^[0-9]+$ ]] && (( free >= 4096 )) || return 1
+  git --no-lazy-fetch --version >/dev/null 2>&1 || return 1
   for r in "${REQS[@]}"; do
     IFS=$'\t' read -r pr head path change pid title src < "$Q/req/$r" || return 1
     source_slot=${src#"$GITHUB_WORKSPACE/base_"}
@@ -164,7 +169,9 @@ try_filtered_group() {
   MAIN=$(git --git-dir="$stage" rev-parse --verify refs/oma/main) || return 1
   T1=$(date +%s.%N)
   GIT_DIR="$stage" try_group_build || return 1
-  push_context=(--git-dir="$stage")
+  # Sending a small verified chain must never hydrate an entire partial clone.
+  push_context=(--no-lazy-fetch --git-dir="$stage")
+  transfer_note=""
   BUILDER=filtered
 }
 
@@ -195,7 +202,7 @@ prepare_group() {
 # The leader, holding the main lock: every live request in the spool (oldest first, at most MAXCHAIN) in one push.
 lead() {
   local TRY REQS R P H F M PID B64 SRC MAIN TIP C TREE CHANGES RES OUT HEADS INDEX_TIP BUILDER N=0 IDX="$PWD/gm_index_lead"
-  local stage="$PWD/gm-filtered.git"
+  local stage="$PWD/gm-filtered.git" transfer_note=""
   local -a push_context=()
   find "$Q/res" -type f -mmin +30 -delete 2>/dev/null   # results nobody came back for
   for TRY in 1 2 3 4 5 6 7 8 9 10; do
@@ -208,7 +215,7 @@ lead() {
     [ "${#REQS[@]}" -gt 0 ] || return 0
     # main and every head not here yet, in one fetch
     T0=$(date +%s.%N)
-    push_context=()
+    push_context=(); transfer_note=""
     if ! try_filtered_group; then prepare_group || { sleep 5; continue; }; fi
     T2=$(date +%s.%N)
     if [ "$TIP" != "$MAIN" ]; then
@@ -216,7 +223,7 @@ lead() {
       # trees and blobs (already on GitHub) are not sent again; without it a chain of ten merges uploaded ten trees
       if OUT=$($G "${push_context[@]}" -c push.negotiate=true push -q origin "$TIP:refs/heads/main" 2>&1); then
         N=$(grep -c $'\tOK\t' gm_results)
-        echo "group commit: $N merges in one push ($TIP) fetch=$(echo "$T1 - $T0" | bc)s build=$(echo "$T2 - $T1" | bc)s push=$(echo "$(date +%s.%N) - $T2" | bc)s builder=$BUILDER" >&2
+        echo "group commit: $N merges in one push ($TIP) fetch=$(echo "$T1 - $T0" | bc)s build=$(echo "$T2 - $T1" | bc)s push=$(echo "$(date +%s.%N) - $T2" | bc)s builder=$BUILDER$transfer_note" >&2
       elif printf '%s' "$OUT" | grep -qiE "$RACE"; then
         sleep 1; continue   # main moved (a push from elsewhere): the whole chain again on the new main
       else

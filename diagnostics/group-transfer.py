@@ -112,6 +112,8 @@ exec /usr/bin/git "${args[@]}"
             assert git(store,'rev-parse','main')==parent
             assert (writer/'.git/config').read_bytes()==prior_config
             timings[mode]=dict(fetch=float(timing[2]),build=float(timing[3]),local_push=float(timing[4]),elapsed=round(elapsed,3))
+            if (work/'gm-filtered.git').is_dir():
+                timings[mode]['scratch_kib'] = int(subprocess.check_output(['du','-sk',work/'gm-filtered.git']).split()[0])
             shutil.rmtree(host)
         results.append(dict(group=group['after'],count=len(rows),timing=timings))
         print(results[-1],flush=True)
