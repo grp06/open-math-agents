@@ -165,14 +165,19 @@ build_from_slots() {
 # ordinary non-forced push share one writer lock on either path.
 try_filtered_group() {
   local policy="${GITHUB_WORKSPACE:-}/base/.github/merger-filtered-groups"
-  local slot="${PWD##*/work_}" mode limit until extra r pr head path change pid title src blob source_slot
+  local slot="${PWD##*/work_}" mode limit until slot_limit extra r pr head path change pid title src blob source_slot
   local -a wants=("+refs/heads/main:refs/oma/main") pins=()
   local minimum slot_objects="$MYREPO/objects"
   [[ ${#REQS[@]} -ge 3 && -n ${GITHUB_WORKSPACE:-} && $slot =~ ^[1-9][0-9]*$ && -r $policy ]] || return 1
-  read -r mode limit until extra < "$policy" || return 1
+  read -r mode limit until slot_limit extra < "$policy" || return 1
   case "$mode" in
-    use|use-slot-objects) minimum=4 ;;
-    use-triples) minimum=3 ;;
+    use) [[ -z $slot_limit ]] || return 1; minimum=4 ;;
+    use-triples) [[ -z $slot_limit ]] || return 1; minimum=3 ;;
+    use-slot-objects)
+      [[ $slot_limit =~ ^[1-9][0-9]?$ && $limit =~ ^[1-9][0-9]?$ ]] && (( slot_limit <= limit )) || return 1
+      # Other leaders keep their existing filtered transfer.
+      (( slot <= slot_limit )) || mode=use
+      minimum=4 ;;
     *) return 1 ;;
   esac
   [[ ${#REQS[@]} -ge $minimum && -z $extra && $limit =~ ^[1-9][0-9]?$ &&

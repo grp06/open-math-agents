@@ -91,7 +91,7 @@ exec /usr/bin/git "${args[@]}"
             host=root/f'{i}-{mode}'; host.mkdir()
             policy=host/'base/.github'; policy.mkdir(parents=True)
             (policy/'merger-group-build').write_text('use 56 4102444800\n')
-            if mode!='ordinary': (policy/'merger-filtered-groups').write_text('use-slot-objects 1 4102444800\n')
+            if mode!='ordinary': (policy/'merger-filtered-groups').write_text('use-slot-objects 8 4102444800 2\n')
             work=host/'work_1';work.mkdir(); writer=host/'base_1'
             copy_repo(slots/'base_1',writer); (work/'base').symlink_to(writer)
             shutil.copy2(source/'tools/group_commits.py',writer/'tools')
