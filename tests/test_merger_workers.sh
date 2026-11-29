@@ -52,6 +52,29 @@ MOCK_DOWN=1; sample 14000; [[ $(cat slots_cap) = 2 ]]; MOCK_DOWN=0
 sample 14994; [[ $(cat slots_cap) = 2 ]]
 rem_value=650; sample 850; [[ $(cat slots_cap) = 2 ]]
 rem_value=13995; sample 14000; [[ $(cat slots_cap) = 12 ]]
+(
+  # Cold-start sample from the live merger: background polling used most of
+  # the 252 calls/min even with just two workers. Compare with ordinary pacing.
+  SLOTS=32; MAXS=48
+  echo "use 48 $expiry" > "$control"
+  clock=$NOW
+  date() {
+    if [[ "${!#}" == +%s ]]; then echo "$clock"; else command date "$@"; fi
+  }
+  reset_value=$(( clock + 3000 )); rem_value=13347
+  for count in 2 0 unknown 31; do
+    echo "$count" > busy
+    sample 13410; [[ $(cat slots_cap) = 31 ]]
+  done
+  rm busy
+  sample 13410; [[ $(cat slots_cap) = 31 ]]
+  # With ample headroom a warming runner recovers to baseline; extending
+  # the grant requires a real observation of a fully occupied baseline.
+  echo 2 > busy; sample 13352; [[ $(cat slots_cap) = 32 ]]
+  echo 32 > busy; sample 13352; [[ $(cat slots_cap) = 48 ]]
+  rem_value=650; sample 713; [[ $(cat slots_cap) = 2 ]]
+)
+echo "use 40 $expiry" > "$control"; echo 2 > busy; sample 14000
 review_worker_target "$NOW"; RUNNING_REVIEWS=2
 echo "$(( NOW - 1 ))" > extra_slots_until
 if can_admit_review_slot 3; then exit 1; fi
