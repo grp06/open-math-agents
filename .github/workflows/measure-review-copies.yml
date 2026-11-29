@@ -19,9 +19,9 @@ jobs:
           ref: 6cb6f93b1cb05685c0307db83e731b2f5ff2f841
           path: fixture/base
           persist-credentials: false
-      - run: python3 -I diagnostics/private_review_copies.py
+      - run: python3 -I diagnostics/refresh_review_mounts.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: private-checkout-comparison
-          path: checkout-comparison.json
+          name: private-checkout-lifecycle
+          path: checkout-lifecycle.json
