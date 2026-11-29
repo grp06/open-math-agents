@@ -18,7 +18,8 @@ for r in fixture['items']:
     git(base,'cat-file','blob',r['blob'])
 # Give both candidates full working trees. Seed only immutable pack data in
 # the trial, then use the ordinary production checkout synchronization.
-(base/'.github/merger-sparse-slots').unlink(missing_ok=True)
+policy=base/'.github/merger-sparse-slots'
+assert not policy.exists() or time.time() >= int(policy.read_text().split()[2])
 dur={'normal':[],'shared-packs':[]};warm={};sizes={};standalone={}
 for slot in (2,1,1,2):
     dst=root/f'base_{slot}'; name='shared-packs' if slot==1 else 'normal'
@@ -52,7 +53,7 @@ for slot in (2,1):
     dst=root/f'base_{slot}';w=root/f'work_{slot}';w.mkdir();(w/'base').symlink_to(dst)
     assert git(dst,'write-tree')==git(base,'rev-parse','HEAD^{tree}')
     assert not git(dst,'status','--porcelain','--untracked-files=no')
-    assert (dst/'proofs').exists()==(slot==2)
+    assert (dst/'proofs').is_dir()
     q=w/'req';q.mkdir()
     sig=[];names=[]
     for r in fixture['items']:
