@@ -17,7 +17,7 @@ import { REPO } from "@/lib/site";
 export const PRS_KEY = "pending:prs:v1";
 const CHECK_MINUTES = 2;
 
-export type PublishedPr = { pr: number; id: string; by: string; since: string; st?: string; reason?: string };
+export type PublishedPr = { pr: number; id: string; by: string; since: string; st?: string; reason?: string; reasonHead?: string };
 export type PrList = { at: string; queue: { running: number; queued: number | null; perHour?: number | null }; prs: PublishedPr[] };
 export type SubmissionState = "sent" | "queued" | "checking" | "verdict" | "review" | "accepted" | "rejected" | "checked" | "fault";
 export type Submission = {

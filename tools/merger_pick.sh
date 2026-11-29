@@ -1,3 +1,21 @@
+# Keep the newest ordinary check for each PR. Batch and explicitly requeued runs retain their entries.
+load_sorted_merger_queue() {
+  local -a ready=()
+  : > dupes.txt || return 1
+  sort -t$'\t' -k2,2n -k3,3nr next.tsv |
+    awk -F'\t' -v D="$ROOT/done" '$10 != "" || $2 == 999999 || !seen[$2]++ {print; next} {print D "/" $3 "." $5 > "dupes.txt"}' > next_u.tsv || return 1
+  # Bash can buffer mapfile reads from a regular file. A pipe makes this step
+  # dominate dispatch time on a large queue and hides failures in the producer.
+  sort -t$'\t' -k1,1n -k2,2n -k3,3n next_u.tsv | cut -f3- > ordered.tsv || return 1
+  mapfile -t ready < ordered.tsv || return 1
+  if [[ -s dupes.txt ]]; then
+    xargs -r touch < dupes.txt || return 1
+    DROPPED=$((DROPPED + $(wc -l < dupes.txt)))
+  fi
+  QL=("${ready[@]}"); QI=0
+  xargs -r rm -f < spool.list || echo "queue: some incoming files will be retried" >&2
+}
+
 # Select one queue row without dispatching a second green check for a busy PR revision.
 # QL[QI:] stays checkpointable. Only the selected row advances past the cursor.
 pick_merger_row() {
@@ -44,7 +62,7 @@ rank_ordinary_review_rows() {
 rank_merger_queue() {
   rank_ordinary_review_rows && return 0
   local ID SHA ATT URL UPD CONC TITLE MODE N P
-  : > next.tsv
+  : > next.tsv || return 1
   while IFS=$'\t' read -r ID SHA ATT URL UPD CONC TITLE MODE; do
     [ -n "$ID" ] || continue
     [ -n "$CONC" ] || { echo "$ID" >> watch.txt; continue; }   # not finished yet
@@ -57,6 +75,6 @@ rank_merger_queue() {
     # rejections and faults first: they merge nothing, so the filing order does not apply to them, and their authors
     # should hear at once; accepted runs stay oldest pull request first
     P=1; [ "$CONC" = success ] || [ -n "${MODE:-}" ] || P=0
-    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$P" "$N" "$ID" "$SHA" "$ATT" "$URL" "$UPD" "$CONC" "$TITLE" "${MODE:-}" >> next.tsv
+    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$P" "$N" "$ID" "$SHA" "$ATT" "$URL" "$UPD" "$CONC" "$TITLE" "${MODE:-}" >> next.tsv || return 1
   done < all.tsv
 }
