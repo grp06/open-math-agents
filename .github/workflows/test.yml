@@ -35,7 +35,7 @@ jobs:
         id: badges
         run: node --experimental-strip-types --no-warnings --test tests/badges.test.mjs
       - name: Completed proof check discovery
-        run: bash tests/test_poll_finished.sh && bash tests/test_pending_publish.sh
+        run: bash tests/test_poll_finished.sh && bash tests/test_pending_publish.sh && python3 -I tests/test_pending_index.py
       - name: Type check and build (Cloudflare Workers, vinext)
         id: build
         run: node scripts/build_statements.mjs && node scripts/build_data.mjs && npx tsc --noEmit && npx vite build

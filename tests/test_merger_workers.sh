@@ -72,6 +72,17 @@ rem_value=13995; sample 14000; [[ $(cat slots_cap) = 12 ]]
   # the grant requires a real observation of a fully occupied baseline.
   echo 2 > busy; sample 13352; [[ $(cat slots_cap) = 32 ]]
   echo 32 > busy; sample 13352; [[ $(cat slots_cap) = 48 ]]
+  # Reused checkouts can fill the runner while the API budget stays healthy.
+  # A low or unreadable disk gauge revokes the live grant. Rate limits can
+  # still reduce ordinary capacity during the same shortage.
+  df() { printf 'heading\nvolume 1 2 %s 4 /\n' "$FREE"; }
+  FREE=$(( SZ + 3071 )); sample 13352
+  [[ $(cat slots_cap) = 32 && ! -e extra_slots_until ]]
+  FREE=unknown; sample 13352
+  [[ $(cat slots_cap) = 32 && ! -e extra_slots_until ]]
+  FREE=$(( SZ + 3072 )); sample 13352
+  [[ $(cat slots_cap) = 48 && -s extra_slots_until ]]
+  FREE=0
   rem_value=650; sample 713; [[ $(cat slots_cap) = 2 ]]
 )
 echo "use 40 $expiry" > "$control"; echo 2 > busy; sample 14000
