@@ -65,5 +65,11 @@ python3 -I "$root/tools/merger_turn.py" recover "$ROOT" "$now"
 [[ $(ls "$ROOT"/spool/c.* | wc -l) -eq 1 ]]
 touch "$ROOT/done/pr.12.$head"
 python3 -I "$root/tools/merger_turn.py" recover "$ROOT" "$now"
-[[ ! -e "$ORDER_ROWS/123.1" ]]
+[[ -s "$ORDER_ROWS/123.1" ]]
+# Only the trusted worker can acknowledge this row, including an already-done head.
+verdict() { return 0; }
+reserve_merger_turn "$row" 123.1
+ordered_verdict 123 fake 1 & ack=$!
+exec {ORDER_FD}>&-
+wait "$ack"; [[ ! -e "$ORDER_ROWS/123.1" ]]
 echo 'Verified ordering, observation, trial expiry, and recovery of an interrupted review.'

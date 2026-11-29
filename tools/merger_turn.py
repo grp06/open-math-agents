@@ -1,7 +1,6 @@
 """Inspect the leases of earlier reviews and preserve in-flight rows in checkpoints."""
 import fcntl
 import os
-import re
 import sys
 import tempfile
 import time
@@ -81,13 +80,8 @@ def recover(root, now, active):
         if name in active:
             continue
         item = directory / name
-        _, head, _, _, _, _, title, *_ = row.split(b"\t")
-        number = re.fullmatch(rb"(?:check-proof|batch) #(\d+)", title)
-        if number and re.fullmatch(rb"[0-9a-f]{40}", head):
-            marker = "pr." + number[1].decode("ascii") + "." + head.decode("ascii")
-            if (root / "done" / marker).exists():
-                item.unlink(missing_ok=True)
-                continue
+        # The run title is a scheduling hint. Only the worker that resolves the
+        # trusted PR number acknowledges the row, including on an already-done head.
         try:
             if now - item.stat().st_mtime < 120:
                 continue

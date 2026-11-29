@@ -49,7 +49,7 @@ def worker(root, slot, run_id, number, head):
 
 def benchmark(flag, dest):
     cohort = os.environ.get("COHORT", "cohort")
-    if cohort not in {"cohort", "distributed", "contested"}:
+    if cohort not in {"cohort", "distributed", "contested", "single"}:
         raise ValueError("unknown comparison cohort")
     fixture = json.loads(
         gzip.decompress((SOURCE / f"diagnostics/dispatch-{cohort}.json.gz").read_bytes())
