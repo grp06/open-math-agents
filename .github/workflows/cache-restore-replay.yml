@@ -1,4 +1,4 @@
-name: Compare cold extraction of identical Lean dependencies
+name: Measure the files opened by the production Lean checker
 on:
   push:
     branches: [benchmark/lean-cache-restore]
@@ -13,12 +13,8 @@ jobs:
     if: github.repository == 'grp06/open-math-agents'
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        first: [ordinary, split]
     env:
-      FIRST: ${{ matrix.first }}
+      METHOD: footprint
     steps:
       - uses: actions/checkout@v4
         with:
@@ -44,10 +40,10 @@ jobs:
             /mnt/oma/fc/.lake
           key: ${{ env.CACHE_KEY }}-directories
           fail-on-cache-miss: true
-      - name: Compare extraction and normal checker outcomes
-        run: python3 -I diagnostics/archive-restore.py
+      - name: Measure the dependency tree and compiler reads
+        run: python3 -I diagnostics/cache-footprint.py
       - uses: actions/upload-artifact@v4
         with:
-          name: extraction-${{ matrix.first }}-first
-          path: extraction.json
+          name: cache-footprint
+          path: cache-footprint.json
           retention-days: 1
