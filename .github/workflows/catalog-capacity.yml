@@ -1,4 +1,4 @@
-name: Verify grouped Git commits on pinned review cohorts
+name: Measure review capacity with the verified writer
 on:
   push:
     branches: [benchmark/verified-group-commits]
@@ -13,7 +13,7 @@ jobs:
       fail-fast: false
       matrix:
         cohort: [mixed, single]
-        group: [0, 1]
+        slots: [36, 40, 44, 48]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -22,12 +22,12 @@ jobs:
       - name: Replay trusted decisions and write to an isolated Git remote
         env:
           COHORT: ${{ matrix.cohort }}
-          GROUP_BUILD: ${{ matrix.group }}
+          GROUP_BUILD: "1"
           TRIAL_MODE: use
-          TRIAL_SLOTS: "36"
+          TRIAL_SLOTS: ${{ matrix.slots }}
         run: python3 -B diagnostics/bench_dispatch.py 1 results
       - uses: actions/upload-artifact@v4
         with:
-          name: group-${{ matrix.cohort }}-${{ matrix.group }}
+          name: slots-${{ matrix.cohort }}-${{ matrix.slots }}
           path: results
           if-no-files-found: error
