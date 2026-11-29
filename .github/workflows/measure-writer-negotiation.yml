@@ -1,7 +1,7 @@
-name: Measure grouped writer pushes
+name: Measure negotiation for verified group parents
 on:
   push:
-    branches: [benchmark/writer-pack-negotiation]
+    branches: [benchmark/measure-writer-common-objects]
 permissions:
   contents: read
 jobs:
