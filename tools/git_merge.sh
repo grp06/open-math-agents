@@ -129,9 +129,74 @@ build_group() {
   done
 }
 
+# The private slot stays a complete repository. Only this disposable group
+# repository may fetch filtered objects. The group's verified receipts and the
+# ordinary non-forced push share one writer lock on either path.
+try_filtered_group() {
+  local policy="${GITHUB_WORKSPACE:-}/base/.github/merger-filtered-groups"
+  local slot="${PWD##*/work_}" mode limit until extra r pr head path change pid title src blob source_slot
+  local -a wants=("+refs/heads/main:refs/oma/main") pins=()
+  [[ ${#REQS[@]} -ge 4 && -n ${GITHUB_WORKSPACE:-} && $slot =~ ^[1-9][0-9]*$ && -r $policy ]] || return 1
+  read -r mode limit until extra < "$policy" && [[ $mode == use && -z $extra && $limit =~ ^[1-9][0-9]?$ &&
+      $until =~ ^[1-9][0-9]{9}$ ]] && (( slot <= limit && ${EPOCHSECONDS:-$(date -u +%s)} < until )) || return 1
+  for r in "${REQS[@]}"; do
+    IFS=$'\t' read -r pr head path change pid title src < "$Q/req/$r" || return 1
+    source_slot=${src#"$GITHUB_WORKSPACE/base_"}
+    [[ $pr =~ ^[1-9][0-9]*$ && $head =~ ^[0-9a-f]{40}$ && $source_slot != "$src" &&
+        $source_slot =~ ^[1-9][0-9]*/\.git$ ]] || return 1
+    # The submitting slot has already read this blob. Its ID is only a fetch
+    # hint. The builder independently resolves head:path and verifies the diff.
+    blob=$(git --git-dir="$src" rev-parse --verify "$head:$path") && [[ $blob =~ ^[0-9a-f]{40}$ ]] || return 1
+    wants+=("+refs/pull/$pr/head:refs/oma/heads/$pr" "$blob")
+    pins+=("$pr $head")
+  done
+  if [[ ! -d $stage ]]; then
+    git init -q --bare "$stage" &&
+      git --git-dir="$stage" config include.path "$MYREPO/config" &&
+      git --git-dir="$stage" config remote.origin.promisor true &&
+      git --git-dir="$stage" config remote.origin.partialclonefilter blob:none || return 1
+  fi
+  timeout 15 git --git-dir="$stage" fetch -q --depth=1 --no-tags --filter=blob:none origin "${wants[@]}" || return 1
+  local pin
+  for pin in "${pins[@]}"; do
+    [[ $(git --git-dir="$stage" rev-parse --verify "refs/oma/heads/${pin%% *}") == "${pin#* }" ]] || return 1
+  done
+  MAIN=$(git --git-dir="$stage" rev-parse --verify refs/oma/main) || return 1
+  T1=$(date +%s.%N)
+  GIT_DIR="$stage" try_group_build || return 1
+  push_context=(--git-dir="$stage")
+  BUILDER=filtered
+}
+
+prepare_group() {
+  HEADS=(); LOCAL=()
+  for R in "${REQS[@]}"; do
+    IFS=$'\t' read -r P H F M PID B64 SRC < "$Q/req/$R"
+    $G cat-file -e "$H^{commit}" 2>/dev/null && continue
+    HEADS+=("refs/pull/$P/head"); LOCAL+=("$P"$'\t'"${SRC:--}")
+  done
+  # One or two missing heads: take them from the requesting slots' repositories (local, under a second each). More:
+  # one batched fetch from GitHub with main below (one round trip, a few seconds), since each local fetch packs out
+  # of a 400 MB repository and they run one after another (measured: ~1 s per head, 10-21 s per chain).
+  if [ "${#LOCAL[@]}" -le 2 ]; then
+    HEADS=()
+    for L in "${LOCAL[@]}"; do
+      P=${L%%$'\t'*}; SRC=${L#*$'\t'}
+      { [ "$SRC" != - ] && [ -d "$SRC" ] && $G fetch -q --no-tags --depth 1 "file://$SRC" "refs/oma/req/$P" 2>/dev/null; } || HEADS+=("refs/pull/$P/head")
+    done
+  fi
+  $G fetch -q --no-tags --depth 1 origin "+refs/heads/main:refs/oma/main" "${HEADS[@]}" 2>/dev/null \
+    || $G fetch -q --no-tags --depth 1 origin "+refs/heads/main:refs/oma/main" || return 1
+  MAIN=$($G rev-parse refs/oma/main); TIP=$MAIN; T1=$(date +%s.%N)
+  BUILDER=index
+  if try_group_build; then BUILDER=group; else TIP=$MAIN; build_group; fi
+}
+
 # The leader, holding the main lock: every live request in the spool (oldest first, at most MAXCHAIN) in one push.
 lead() {
   local TRY REQS R P H F M PID B64 SRC MAIN TIP C TREE CHANGES RES OUT HEADS INDEX_TIP BUILDER N=0 IDX="$PWD/gm_index_lead"
+  local stage="$PWD/gm-filtered.git"
+  local -a push_context=()
   find "$Q/res" -type f -mmin +30 -delete 2>/dev/null   # results nobody came back for
   for TRY in 1 2 3 4 5 6 7 8 9 10; do
     REQS=()
@@ -143,32 +208,13 @@ lead() {
     [ "${#REQS[@]}" -gt 0 ] || return 0
     # main and every head not here yet, in one fetch
     T0=$(date +%s.%N)
-    HEADS=(); LOCAL=()
-    for R in "${REQS[@]}"; do
-      IFS=$'\t' read -r P H F M PID B64 SRC < "$Q/req/$R"
-      $G cat-file -e "$H^{commit}" 2>/dev/null && continue
-      HEADS+=("refs/pull/$P/head"); LOCAL+=("$P"$'\t'"${SRC:--}")
-    done
-    # One or two missing heads: take them from the requesting slots' repositories (local, under a second each). More:
-    # one batched fetch from GitHub with main below (one round trip, a few seconds), since each local fetch packs out
-    # of a 400 MB repository and they run one after another (measured: ~1 s per head, 10-21 s per chain).
-    if [ "${#LOCAL[@]}" -le 2 ]; then
-      HEADS=()
-      for L in "${LOCAL[@]}"; do
-        P=${L%%$'\t'*}; SRC=${L#*$'\t'}
-        { [ "$SRC" != - ] && [ -d "$SRC" ] && $G fetch -q --no-tags --depth 1 "file://$SRC" "refs/oma/req/$P" 2>/dev/null; } || HEADS+=("refs/pull/$P/head")
-      done
-    fi
-    $G fetch -q --no-tags --depth 1 origin "+refs/heads/main:refs/oma/main" "${HEADS[@]}" 2>/dev/null \
-      || $G fetch -q --no-tags --depth 1 origin "+refs/heads/main:refs/oma/main" || { sleep 5; continue; }
-    MAIN=$($G rev-parse refs/oma/main); TIP=$MAIN; T1=$(date +%s.%N)
-    BUILDER=index
-    if try_group_build; then BUILDER=group; else TIP=$MAIN; build_group; fi
+    push_context=()
+    if ! try_filtered_group; then prepare_group || { sleep 5; continue; }; fi
     T2=$(date +%s.%N)
     if [ "$TIP" != "$MAIN" ]; then
       # push.negotiate: find what GitHub already has through the fetch protocol, which sees refs/pull/*, so the heads'
       # trees and blobs (already on GitHub) are not sent again; without it a chain of ten merges uploaded ten trees
-      if OUT=$($G -c push.negotiate=true push -q origin "$TIP:refs/heads/main" 2>&1); then
+      if OUT=$($G "${push_context[@]}" -c push.negotiate=true push -q origin "$TIP:refs/heads/main" 2>&1); then
         N=$(grep -c $'\tOK\t' gm_results)
         echo "group commit: $N merges in one push ($TIP) fetch=$(echo "$T1 - $T0" | bc)s build=$(echo "$T2 - $T1" | bc)s push=$(echo "$(date +%s.%N) - $T2" | bc)s builder=$BUILDER" >&2
       elif printf '%s' "$OUT" | grep -qiE "$RACE"; then
