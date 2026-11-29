@@ -1,7 +1,7 @@
-name: Revalidate six queued proofs with conflicting checks
+name: Revalidate previously rejected proofs on pinned main
 on:
   push:
-    branches: [benchmark/revalidate-six-queued-proofs]
+    branches: [benchmark/revalidate-recorded-prerequisites]
 permissions:
   contents: read
 jobs:
@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: lefttosolve2/open-math-agents
-          ref: cbbc24abbabfffdc9f498fe0ea5b283454147278
+          ref: 97aed006d5899cca9191a4b79a4664e3be9c58aa
           path: upstream
           persist-credentials: false
           sparse-checkout: |
