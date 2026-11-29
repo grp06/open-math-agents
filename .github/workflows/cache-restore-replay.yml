@@ -1,0 +1,129 @@
+name: Measure cold Lean dependency restore
+on:
+  push:
+    branches: [benchmark/lean-cache-restore]
+permissions:
+  contents: read
+env:
+  ELAN_HOME: /mnt/oma/elan
+  OMA_FC: /mnt/oma/fc
+  CACHE_KEY: lean-restore-replay-v1-9097e2f9
+jobs:
+  prepare:
+    if: github.repository == 'grp06/open-math-agents'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: data
+      - name: Build the same pinned environment as the production warmer
+        run: |
+          set -euo pipefail
+          sudo mkdir -p /mnt/oma && sudo chown "$(id -u):$(id -g)" /mnt/oma
+          pin=$(python3 -I -c 'import json;print(json.load(open("data/catalog.json"))["meta"]["upstreamCommit"])')
+          test "$pin" = 9097e2f90e66d2f6244209cb1c07f7120d17ec53
+          git init -q "$OMA_FC"; cd "$OMA_FC"
+          git remote add origin https://github.com/google-deepmind/formal-conjectures
+          git fetch -q --depth=1 origin "$pin" && git checkout -q FETCH_HEAD
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o /tmp/elan-init.sh
+          sh /tmp/elan-init.sh -y --default-toolchain none
+          for i in 1 2 3; do "$ELAN_HOME/bin/lake" exe cache get && break; sleep 5; done
+          "$ELAN_HOME/bin/lake" build FormalConjecturesUtil FormalConjecturesForMathlib
+          "$ELAN_HOME/bin/lake" build --no-build FormalConjecturesUtil FormalConjecturesForMathlib
+          du -sh "$ELAN_HOME" "$OMA_FC/.lake"; df -h /mnt/oma
+      - uses: actions/cache/save@v4
+        with:
+          path: |
+            /mnt/oma/elan
+            /mnt/oma/fc/.lake
+          key: ${{ env.CACHE_KEY }}-directories
+      - name: Package identical dependency files for demand paging
+        run: |
+          set -euo pipefail
+          command -v mksquashfs || { sudo apt-get update -qq && sudo apt-get install -y -qq squashfs-tools; }
+          mkdir /mnt/oma/{source,images}
+          mv "$ELAN_HOME" /mnt/oma/source/elan; mv "$OMA_FC/.lake" /mnt/oma/source/lake
+          mksquashfs /mnt/oma/source /mnt/oma/images/lean.sqfs -noappend -no-progress -comp zstd -Xcompression-level 3 -b 256K
+          sha256sum /mnt/oma/images/lean.sqfs > image-digest.txt
+          du -h /mnt/oma/images/lean.sqfs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: trusted-image-digest
+          path: image-digest.txt
+          retention-days: 1
+      - uses: actions/cache/save@v4
+        with:
+          path: /mnt/oma/images
+          key: ${{ env.CACHE_KEY }}-image
+  measure:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        method: [directories, image]
+        repetition: [1, 2]
+    env:
+      METHOD: ${{ matrix.method }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            tools
+            data
+            statements
+            reductions
+            diagnostics
+      - name: Pinned checkout
+        run: |
+          set -euo pipefail
+          sudo mkdir -p /mnt/oma && sudo chown "$(id -u):$(id -g)" /mnt/oma
+          pin=$(python3 -I -c 'import json;print(json.load(open("data/catalog.json"))["meta"]["upstreamCommit"])')
+          git init -q "$OMA_FC"; cd "$OMA_FC"; git remote add origin https://github.com/google-deepmind/formal-conjectures
+          git fetch -q --depth=1 origin "$pin" && git checkout -q FETCH_HEAD
+          echo "$ELAN_HOME/bin" >> "$GITHUB_PATH"
+      - if: matrix.method == 'directories'
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            /mnt/oma/elan
+            /mnt/oma/fc/.lake
+          key: ${{ env.CACHE_KEY }}-directories
+          fail-on-cache-miss: true
+      - if: matrix.method == 'image'
+        uses: actions/download-artifact@v4
+        with:
+          name: trusted-image-digest
+      - if: matrix.method == 'image'
+        uses: actions/cache/restore@v4
+        with:
+          path: /mnt/oma/images
+          key: ${{ env.CACHE_KEY }}-image
+          fail-on-cache-miss: true
+      - name: Open verified image with private writable directories
+        if: matrix.method == 'image'
+        run: |
+          set -euo pipefail
+          sha256sum -c image-digest.txt
+          if ! command -v squashfuse || ! command -v fuse-overlayfs; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq squashfuse fuse-overlayfs
+          fi
+          mkdir -p /mnt/oma/lower "$ELAN_HOME" "$OMA_FC/.lake"
+          squashfuse /mnt/oma/images/lean.sqfs /mnt/oma/lower
+          for name in elan lake; do
+            dest=$ELAN_HOME; if [ "$name" = lake ]; then dest="$OMA_FC/.lake"; fi
+            mkdir -p "/mnt/oma/$name-upper" "/mnt/oma/$name-work"
+            fuse-overlayfs -o "lowerdir=/mnt/oma/lower/$name,upperdir=/mnt/oma/$name-upper,workdir=/mnt/oma/$name-work" "$dest"
+            touch "$dest/.write-probe"; test ! -e "/mnt/oma/lower/$name/.write-probe"
+          done
+      - name: Compile and audit the same valid and invalid submissions
+        run: python3 -I diagnostics/lean-cache-cases.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.method }}-${{ matrix.repetition }}
+          path: measurement.json
+          retention-days: 1
