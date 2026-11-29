@@ -206,7 +206,7 @@ def rows(name, k):
         return []
     return [l.rstrip("\n").split("\t") if "\t" in l else l.split() for l in open(path) if len(l.split()) >= k]
 meta = {r[0]: r for r in rows("meta.tsv", 4)}
-done = {(r[0], r[1]) for r in rows("done.tsv", 2)} | {(r[0], r[1]) for r in rows("rej.tsv", 2)}
+done = {(r[0], r[1]) for name in ("done.tsv", "rej.tsv", "reviewed.tsv") for r in rows(name, 2)}
 running = {r[0] for r in rows("running.txt", 1)}
 groups = {}
 for p, h, m in rows("open.txt", 3):

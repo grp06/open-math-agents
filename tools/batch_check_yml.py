@@ -123,6 +123,7 @@ jobs:
       - name: What is already answered
         run: |
           cp /mnt/oma/census/done.tsv /mnt/oma/census/rej.tsv "$BC/"
+          if [ -f /mnt/oma/census/reviewed.tsv ]; then cp /mnt/oma/census/reviewed.tsv "$BC/"; fi
           # the recent verdicts are published again, each by one shard (they stay in reach of a merger that was away)
           python3 -I -c 'import json,sys
           for l in open(sys.argv[1], encoding="utf-8"):

@@ -3,6 +3,7 @@
 # $OUT (uploaded as the artifact bcensus of the same run, which every shard downloads):
 #   done.tsv        heads the batch checker already answered: the newest trusted artifact of every shard (bv-0 ..
 #                   bv-<MAX_SHARDS - 1>, whatever the shard count was) and the previous census
+#   reviewed.tsv    exact PR and head pairs already disposed of by the trusted merger in this snapshot
 #   rej.tsv         heads check-proof.yml rejected (runs concluded "failure"): the previous census plus the runs created
 #                   since its cursor minus 6 hours (a run can finish hours after it was created); the first census
 #                   reads them all, in 6-hour slices (GitHub lists at most 1,000 runs per query)
@@ -64,6 +65,13 @@ for PAGE in $(seq 1 10); do
   gh api "search/issues?q=repo:$REPO+is:pr+is:open+comments:%3E0&per_page=100&page=$PAGE" --jq '.items[].number' >> "$T/commented.txt" 2>/dev/null || break
   [ "$(wc -l < "$T/commented.txt")" -lt $(( PAGE * 100 )) ] && break
 done
+# Run IDs are provisional. Only a PR + full head disposition can suppress a
+# redundant batch check. A failed read leaves the ordinary census in force.
+if gh api -H 'Accept: application/vnd.github.raw+json' "repos/$REPO/contents/done.list?ref=merger-state" > "$T/merger-done"; then
+  LC_ALL=C sed -nE 's/^pr\.([0-9]+)\.([0-9a-f]{40})$/\1	\2/p' "$T/merger-done" > "$OUT/reviewed.tsv"
+else
+  : > "$OUT/reviewed.tsv"
+fi
 export REJ_FROM
 python3 -I - "$T" "$OUT" <<'PY'
 import json, os, re, sys, time

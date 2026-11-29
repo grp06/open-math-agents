@@ -21,25 +21,27 @@ WANT="$(python3 -I -c 'import json;print(json.load(open("'"$ROOT"'/data/catalog.
 HAVE="$(git -C "$FC" rev-parse HEAD 2>/dev/null || echo none)"
 [ "$HAVE" = "$WANT" ] || { emit fault "formal-conjectures checkout is at $HAVE, expected $WANT (run tools/oma.sh setup)"; exit 2; }
 cd "$FC"
-# Merged reductions become the Lean library OMAReductions, so steps (and reductions of steps) can import them.
-if [ -d "$ROOT/reductions" ]; then
-  mkdir -p OMAReductions
-  for R in "$ROOT"/reductions/*.lean; do
-    [ -e "$R" ] || continue
-    ID="$(basename "$R" .lean)"
-    cp "$R" "OMAReductions/R_$(printf '%s' "$ID" | sed 's/[^A-Za-z0-9]/_/g').lean"
-  done
-  grep -q 'name = "OMAReductions"' lakefile.toml || printf '\n[[lean_lib]]\nname = "OMAReductions"\nglobs = ["OMAReductions.+"]\n' >> lakefile.toml
-fi
-# Merged statements (problems first stated here) become the Lean library OMAStatements.
-if [ -d "$ROOT/statements" ]; then
-  mkdir -p OMAStatements
-  for S in "$ROOT"/statements/*.lean; do
-    [ -e "$S" ] || continue
-    ID="$(basename "$S" .lean)"
-    cp "$S" "OMAStatements/S_$(printf '%s' "$ID" | sed 's/[^A-Za-z0-9]/_/g').lean"
-  done
-  grep -q 'name = "OMAStatements"' lakefile.toml || printf '\n[[lean_lib]]\nname = "OMAStatements"\nglobs = ["OMAStatements.+"]\n' >> lakefile.toml
+# Keep Bash's glob order: two historical filenames can map to the same Lean
+# module. Feed the paths on stdin so large catalogues never hit the argv limit.
+prepare_library() {
+  local source="$ROOT/$1" library=$2 prefix=$3
+  [ -d "$source" ] || return 0
+  mkdir -p "$library" || return 1
+  printf '%s\0' "$source"/*.lean | python3 -I -c '
+import os, re, shutil, sys
+library, prefix = sys.argv[1:]
+for raw in sys.stdin.buffer.read().split(b"\0"):
+    if raw and os.path.exists(raw):
+        name = os.fsdecode(os.path.basename(raw))[:-5]
+        module = prefix + re.sub(r"[^A-Za-z0-9]", "_", name) + ".lean"
+        shutil.copyfile(raw, os.path.join(library, module))
+' "$library" "$prefix" || return 1
+  grep -q "name = \"$library\"" lakefile.toml ||
+    printf '\n[[lean_lib]]\nname = "%s"\nglobs = ["%s.+"]\n' "$library" "$library" >> lakefile.toml
+}
+if ! prepare_library reductions OMAReductions R_ || ! prepare_library statements OMAStatements S_; then
+  emit fault "could not prepare merged Lean modules"
+  exit 2
 fi
 TYPE="$(field type)"
 if [ "$MODULE" != "Mathlib" ]; then
