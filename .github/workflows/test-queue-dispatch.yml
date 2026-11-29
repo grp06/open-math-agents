@@ -26,6 +26,7 @@ jobs:
       fail-fast: false
       matrix:
         flag: [0, 1]
+        cohort: [distributed, contested]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -35,10 +36,12 @@ jobs:
           persist-credentials: false
           ref: f33b20d917686b04f64e40d56bab538b9561d1a0
           path: replay-kit
-      - name: Drain identical 128 green heads with the actual dispatcher, lint and writer
+      - name: Drain the same green heads with the actual dispatcher, lint and writer
+        env:
+          COHORT: ${{ matrix.cohort }}
         run: python3 -B diagnostics/bench_dispatch.py "${{ matrix.flag }}" results
       - uses: actions/upload-artifact@v4
         with:
-          name: green-dispatch-${{ matrix.flag }}
+          name: green-${{ matrix.cohort }}-${{ matrix.flag }}
           path: results
           if-no-files-found: error
