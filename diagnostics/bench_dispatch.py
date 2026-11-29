@@ -71,6 +71,7 @@ def benchmark(flag, dest):
         if os.environ["GROUP_BUILD"] == "1":
             control = SOURCE / ".github/merger-group-build"
             control.write_text("use 48 " + str(int(time.time()) + 3600) + "\n")
+        (SOURCE / ".github/merger-gather").write_text(os.environ["GATHER_SECONDS"] + "\n")
         replay.env["GITHUB_WORKSPACE"] = str(root)
         for slot in range(slots):
             shutil.copy2(SOURCE / "tools/group_commits.py", root / f"work_{slot+1}/base/tools/group_commits.py")

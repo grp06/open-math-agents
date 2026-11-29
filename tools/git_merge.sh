@@ -133,6 +133,15 @@ build_group() {
 lead() {
   local TRY REQS R P H F M PID B64 SRC MAIN TIP C TREE CHANGES RES OUT HEADS INDEX_TIP BUILDER N=0 IDX="$PWD/gm_index_lead"
   find "$Q/res" -type f -mmin +30 -delete 2>/dev/null   # results nobody came back for
+  # On a busy runner, allow other verified requests to join a very small push.
+  # This experiment changes the collection time only, before reading any request.
+  local gather_file="${GITHUB_WORKSPACE:-}/base/.github/merger-gather" delay busy
+  local -a incoming=("$Q"/req/[!.]*)
+  if (( ${#incoming[@]} < 4 )) && [[ -s "$gather_file" && -s "$GITHUB_WORKSPACE/busy" ]] &&
+      read -r delay < "$gather_file" && read -r busy < "$GITHUB_WORKSPACE/busy" &&
+      [[ "$delay" =~ ^[12]$ && "$busy" =~ ^[0-9]+$ ]] && (( busy >= 32 )); then
+    sleep "$delay"
+  fi
   for TRY in 1 2 3 4 5 6 7 8 9 10; do
     REQS=()
     for R in $(ls "$Q/req" 2>/dev/null | grep -v '^\.' | sort | head -n "$MAXCHAIN"); do

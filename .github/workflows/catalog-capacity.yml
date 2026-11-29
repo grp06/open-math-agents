@@ -13,7 +13,7 @@ jobs:
       fail-fast: false
       matrix:
         cohort: [mixed, single]
-        slots: [36, 40, 44, 48]
+        gather: [0, 1, 2]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -24,10 +24,11 @@ jobs:
           COHORT: ${{ matrix.cohort }}
           GROUP_BUILD: "1"
           TRIAL_MODE: use
-          TRIAL_SLOTS: ${{ matrix.slots }}
+          TRIAL_SLOTS: "44"
+          GATHER_SECONDS: ${{ matrix.gather }}
         run: python3 -B diagnostics/bench_dispatch.py 1 results
       - uses: actions/upload-artifact@v4
         with:
-          name: slots-${{ matrix.cohort }}-${{ matrix.slots }}
+          name: gather-${{ matrix.cohort }}-${{ matrix.gather }}
           path: results
           if-no-files-found: error
