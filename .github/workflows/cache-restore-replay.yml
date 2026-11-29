@@ -1,4 +1,4 @@
-name: Measure the files opened by the production Lean checker
+name: Measure lean cache restore without editor indexes and generated C sources
 on:
   push:
     branches: [benchmark/lean-cache-restore]
@@ -13,8 +13,12 @@ jobs:
     if: github.repository == 'grp06/open-math-agents'
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        first: [complete, compact]
     env:
-      METHOD: footprint
+      FIRST: ${{ matrix.first }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -40,10 +44,11 @@ jobs:
             /mnt/oma/fc/.lake
           key: ${{ env.CACHE_KEY }}-directories
           fail-on-cache-miss: true
-      - name: Measure the dependency tree and compiler reads
-        run: python3 -I diagnostics/cache-footprint.py
+      - name: Restore both trees and compare complete compiler results
+        run: python3 -I diagnostics/compact-restore.py
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: cache-footprint
-          path: cache-footprint.json
+          name: restore-${{ matrix.first }}-first
+          path: compact-restore.json
           retention-days: 1
