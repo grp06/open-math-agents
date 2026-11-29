@@ -1,0 +1,45 @@
+name: Verify atomic writer publication with the workflow token
+on:
+  push:
+    branches: [test/atomic-writer-workflow-token]
+permissions:
+  contents: write
+jobs:
+  atomic-publication:
+    if: github.repository == 'grp06/open-math-agents'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify both publication and rejection on disposable refs
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'Writer integration test'
+          git config user.email 'writer-integration@example.invalid'
+          before=$(git rev-parse HEAD)
+          tree=$(git rev-parse HEAD^{tree})
+          installed=$(printf 'fixture main\n' | git commit-tree "$tree" -p "$before")
+          empty=$(git mktree </dev/null)
+          receipt=$(printf 'fixture receipt for %s\n' "$installed" | git commit-tree "$empty")
+          first="refs/heads/test/writer-atomic-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-main"
+          second="refs/heads/test/writer-atomic-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-receipt"
+          absent="refs/heads/test/writer-atomic-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-absent"
+          git ls-remote --refs origin "$first" "$second" "$absent" > before.txt
+          test ! -s before.txt
+          trap 'git push -q origin ":$first" ":$second" || true' EXIT
+          git push --atomic origin "$installed:$first" "$receipt:$second"
+          git ls-remote --refs origin "$first" "$second" > published.txt
+          grep -Fx "$installed"$'\t'"$first" published.txt
+          grep -Fx "$receipt"$'\t'"$second" published.txt
+          test "$(wc -l < published.txt)" = 2
+          if git push --atomic origin "$before:$first" "$receipt:$absent"; then
+            echo 'A non-fast-forward member unexpectedly published' >&2
+            exit 1
+          fi
+          git ls-remote --refs origin "$first" "$second" "$absent" > final.txt
+          cmp published.txt final.txt
+          git push --atomic -q origin ":$first" ":$second"
+          trap - EXIT
+          git ls-remote --refs origin "$first" "$second" "$absent" > cleanup.txt
+          test ! -s cleanup.txt
