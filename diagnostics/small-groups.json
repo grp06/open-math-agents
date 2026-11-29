@@ -1,0 +1,89 @@
+{
+  "seed": "51086b5035ca7aff5050905221713f9e4fb473af",
+  "groups": [
+    {
+      "before": "f9cfaf67a8ad99822b0f0db2d18709a4d1008f1c",
+      "members": [
+        {
+          "pr": 57817,
+          "head": "a6e31d887180ff96cb9dae8b45ef4c339ecdf663",
+          "path": "proofs/mo-487119.R1.H1.lean",
+          "blob": "6bbdec18469e1ed9fd2ccb7e07c0c22c51f5ba79"
+        }
+      ]
+    },
+    {
+      "before": "ddc1daf19784ba0df3730668099e3514e8df385c",
+      "members": [
+        {
+          "pr": 57905,
+          "head": "c9a3e48b145961978d27e455e940644d3cc3fb7a",
+          "path": "proofs/oeis-a273385.lean",
+          "blob": "cd8eeeb6d146bb449f41562ef6e7f20d44ac7620"
+        },
+        {
+          "pr": 55216,
+          "head": "2a73ccd309bc85b4cadd7706bdca6686573996dc",
+          "path": "proofs/oeis-a351849.lean",
+          "blob": "01693061087178a3136ca09c8371d2538588b813"
+        }
+      ]
+    },
+    {
+      "before": "9e214c5c13252340c5a00b9b646fc94cf5cc7f50",
+      "members": [
+        {
+          "pr": 57239,
+          "head": "f598385ab0dd560870684e36d33beefd79a424af",
+          "path": "proofs/arxiv-2610.09474.lean",
+          "blob": "615be9f32f4c8044fad084ee48156446ffc231e1"
+        }
+      ]
+    },
+    {
+      "before": "174784c7d8f6faac2f7bdd61aa55c957ac4f0023",
+      "members": [
+        {
+          "pr": 17042,
+          "head": "43d2066628c5ab298d0ff3ea7a18aac5a45c248a",
+          "path": "statements/oeis-a279028.lean",
+          "blob": "5e093799b0d88397c194245fbbea1a4bf31058ee"
+        },
+        {
+          "pr": 17186,
+          "head": "d58511b81fcf130e88b6dbff4ea8d4fd25a7aab8",
+          "path": "statements/oeis-a309200.lean",
+          "blob": "c9febf1d4c7b4932123001c88f6aafed3c8c2415"
+        }
+      ]
+    },
+    {
+      "before": "3d34e67fc818186946ca3de1fde09966957db28c",
+      "members": [
+        {
+          "pr": 17222,
+          "head": "11e43a36af124ed08816f617986e411319deafc0",
+          "path": "statements/oeis-a397242.lean",
+          "blob": "5b7782b9b8274aca4f609545c10241efb443d374"
+        }
+      ]
+    },
+    {
+      "before": "0e1a9c2726aafe9d59a0ec998f601042ce146eae",
+      "members": [
+        {
+          "pr": 38270,
+          "head": "2ed2e3f5cef609828377488026327adfd20462f5",
+          "path": "proofs/oeis-a103821.lean",
+          "blob": "15469c579c05c031e4162c23f89a977e8e149f09"
+        },
+        {
+          "pr": 23013,
+          "head": "9fca6342235bea210ea5753826c7ac9d3c71449a",
+          "path": "proofs/oeis-a217471.lean",
+          "blob": "cee0313858b3a67a6235a95585b9012686f70475"
+        }
+      ]
+    }
+  ]
+}

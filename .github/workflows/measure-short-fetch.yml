@@ -1,0 +1,23 @@
+name: Measure small writer groups
+on:
+  push:
+    branches: [benchmark/short-group-fetch]
+permissions:
+  contents: read
+jobs:
+  measure:
+    if: github.repository == 'grp06/open-math-agents'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: diagnostics
+      - name: Compare local and grouped fetches with pinned production blobs
+        run: python3 -I diagnostics/short-fetch.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: short-fetch
+          path: short-fetch.json
+          retention-days: 2
