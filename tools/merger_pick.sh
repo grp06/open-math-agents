@@ -1,9 +1,13 @@
-# Keep the newest ordinary check for each PR. Batch and explicitly requeued runs retain their entries.
+# A contributor can restore an earlier head without creating another check run.
+# Only retire ordinary checks for the same PR, full head and conclusion.
 load_sorted_merger_queue() {
   local -a ready=()
   : > dupes.txt || return 1
   sort -t$'\t' -k2,2n -k3,3nr next.tsv |
-    awk -F'\t' -v D="$ROOT/done" '$10 != "" || $2 == 999999 || !seen[$2]++ {print; next} {print D "/" $3 "." $5 > "dupes.txt"}' > next_u.tsv || return 1
+    awk -F'\t' -v D="$ROOT/done" '
+      $10 != "" || $9 !~ /^check-proof #[1-9][0-9]*$/ || length($4) != 40 || $4 ~ /[^0-9a-f]/ {print; next}
+      !seen[$9, $4, $8]++ {print; next}
+      {print D "/" $3 "." $5 > "dupes.txt"}' > next_u.tsv || return 1
   # Bash can buffer mapfile reads from a regular file. A pipe makes this step
   # dominate dispatch time on a large queue and hides failures in the producer.
   sort -t$'\t' -k1,1n -k2,2n -k3,3n next_u.tsv | cut -f3- > ordered.tsv || return 1
@@ -16,15 +20,39 @@ load_sorted_merger_queue() {
   xargs -r rm -f < spool.list || echo "queue: some incoming files will be retried" >&2
 }
 
+# Maintainers may defer a specific, diagnosed batch rejection while an
+# independent check reviews the same revision. Keep the entire original row.
+declare -A HELD_BATCH_ROWS=()
+load_held_batch_rows() {
+  local file="$ROOT/base/.github/merger-held-batch.tsv" row id sha attempt url updated conclusion title mode extra pr run
+  HELD_BATCH_ROWS=()
+  [[ -r $file ]] || return 0
+  while IFS= read -r row || [[ -n $row ]]; do
+    IFS=$'\t' read -r id sha attempt url updated conclusion title mode extra <<< "$row"
+    [[ $attempt == 3 && $mode == batch && $conclusion == failure && -z $extra &&
+       $sha =~ ^[0-9a-f]{40}$ && $title =~ ^batch\ #([1-9][0-9]*)$ ]] || continue
+    pr=${BASH_REMATCH[1]}
+    [[ $id == "b$pr-${sha:0:12}" || $id =~ ^b$pr-${sha:0:12}-r[1-9][0-9]*$ ]] || continue
+    run=${url#"https://github.com/$REPO/actions/runs/"}; run=${run%%#*}
+    [[ $run =~ ^[1-9][0-9]*$ && $url == "https://github.com/$REPO/actions/runs/$run#pr-$pr-${sha:0:12}" ]] || continue
+    HELD_BATCH_ROWS[$id]=$row
+  done < "$file"
+}
+
 # Select one queue row without dispatching a second green check for a busy PR revision.
 # QL[QI:] stays checkpointable. Only the selected row advances past the cursor.
 pick_merger_row() {
   local pos index row id sha attempt url updated conclusion title mode number active
-  local limit=$(( QI + 2 * SLOTS + 1 ))
+  local limit=$(( QI + 2 * SLOTS + 1 + ${#HELD_BATCH_ROWS[@]} ))
   for ((pos=QI; pos<${#QL[@]} && pos<limit; pos++)); do
     IFS=$'\t' read -r id sha attempt url updated conclusion title mode <<< "${QL[pos]}"
-    PICKED_HEAD=""
-    if [[ $conclusion == success && $sha =~ ^[a-f0-9]{40}$ ]]; then
+    PICKED_HEAD=""; PICKED_SETTLED=0
+    if [[ $mode == batch && $conclusion == failure && -n $id && ${HELD_BATCH_ROWS[$id]:-} == "${QL[pos]}" ]]; then
+      number=${title#batch #}
+      [[ -f "$ROOT/done/pr.$number.$sha" ]] || continue
+      PICKED_SETTLED=1
+    fi
+    if [[ ${OMA_ORDER_MODE:-use} == use && $conclusion == success && $sha =~ ^[a-f0-9]{40}$ ]]; then
       if [[ -z $mode && $id =~ ^[0-9]+$ && $title =~ ^check-proof\ \#([0-9]+)$ ]]; then
         PICKED_HEAD="${BASH_REMATCH[1]}.$sha"
       elif [[ $mode == batch && $title =~ ^batch\ \#([0-9]+)$ ]]; then
