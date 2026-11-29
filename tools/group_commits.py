@@ -66,12 +66,21 @@ def prepare(main, spool, names, scratch):
         queries.append(head + b":" + path)
     objects = git("cat-file", "--batch-check=%(objectname) %(objecttype)",
                   data=b"\n".join(queries) + b"\n").splitlines()
+    # Requests hold distinct file locks. An existing path for a new-file
+    # request is a definite duplicate on this tip, even if a sibling merges.
+    existing = {line.split(b"\t", 1)[1] for line in git("ls-tree", main, "--", *paths).splitlines()}
+    duplicates = set()
     requests = []
-    for row, obj in zip(rows, objects, strict=True):
+    for name, row, obj in zip(names, rows, objects, strict=True):
         if not re.fullmatch(rb"[0-9a-f]{40} blob", obj):
             return False
         _, head, path, mode, _, encoded, _ = row
-        requests.append((head, path, mode, base64.b64decode(encoded, validate=True), obj.split()[0]))
+        if mode == b"new" and path in existing:
+            duplicates.add(name)
+        else:
+            requests.append((head, path, mode, base64.b64decode(encoded, validate=True), obj.split()[0]))
+    if not requests:
+        return False
 
     # A private ref groups Git's object writes. Reset it before publishing any
     # refs. The caller alone pushes, after verify() accepts the whole chain.
@@ -94,8 +103,12 @@ def prepare(main, spool, names, scratch):
     commits = [by_mark[b":" + str(i).encode()] for i in range(1, len(requests) + 1)]
     if not verify(commits, requests, main, scratch):
         return False
-    for name, commit in zip(names, commits, strict=True):
-        print(f"{name}\tOK\t{commit.decode('ascii')}")
+    accepted = iter(commits)
+    for name in names:
+        if name in duplicates:
+            print(f"{name}\tRULE\talready on main")
+        else:
+            print(f"{name}\tOK\t{next(accepted).decode('ascii')}")
     return True
 
 
