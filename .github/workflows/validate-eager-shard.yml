@@ -1,0 +1,104 @@
+name: Validate the candidate batch admission paths
+on:
+  push:
+    branches: [benchmark/eager-shard-disabled, benchmark/eager-shard-ready, benchmark/eager-shard-missing]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  census:
+    if: github.repository == 'grp06/open-math-agents'
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "$GITHUB_RUN_ID $GITHUB_RUN_ATTEMPT" > stamp
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bcensus
+          path: stamp
+          retention-days: 1
+  check:
+    needs: census
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1]
+    env: &batch_env
+      ELAN_HOME: /mnt/oma/elan
+      OMA_FC: /mnt/oma/fc
+      BC: /mnt/oma/batch
+      SHARD: ${{ matrix.shard }}
+      SHARDS: "64"
+      LANES: "2"
+      CHECK_MEM: "6G"
+      PUBLISH_EVERY: "180"   # each upload costs the merger one API call to read: 16 shards, one upload each 3 minutes at most
+      PUBLISH_WAIT: "240"
+    steps: &batch_steps
+      - run: |
+          if [[ "$GITHUB_JOB" == early && "$GITHUB_REF_NAME" == benchmark/eager-shard-ready ]]; then sleep 12; fi
+      - uses: actions/download-artifact@v4
+        id: census_artifact
+        continue-on-error: ${{ github.job == 'early' }}
+        with:
+          name: ${{ github.job == 'early' && github.ref_name == 'benchmark/eager-shard-missing' && 'deliberate-miss' || 'bcensus' }}
+      - name: What is already answered
+        if: steps.census_artifact.outcome == 'success'
+        run: test "$(cat stamp)" = "$GITHUB_RUN_ID $GITHUB_RUN_ATTEMPT"
+      - name: Start the worker
+        id: start
+        if: steps.census_artifact.outcome == 'success'
+        run: |
+          echo "BV_STARTED=1" >> "$GITHUB_ENV"
+          echo "started=yes" >> "$GITHUB_OUTPUT"
+      - name: Publish
+        if: env.BV_STARTED == '1'
+        run: echo "$SHARD $GITHUB_JOB $GITHUB_RUN_ID" > "worker-$SHARD"
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && env.BV_STARTED == '1' }}
+        with:
+          name: bv-${{ matrix.shard }}
+          path: worker-${{ matrix.shard }}
+          retention-days: 1
+  early:
+    # Admit one worker alongside the census. It can prepare its sandbox and restore
+    # Lean while the census is queued. No artifact means no worker or shard upload.
+    if: github.ref_name != 'benchmark/eager-shard-disabled'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      matrix:
+        shard: [0]
+    outputs:
+      started: ${{ steps.start.outputs.started }}
+    env: *batch_env
+    steps: *batch_steps
+  fallback:
+    # A miss releases its runner. The usual worker uses the current census after it
+    # succeeds. Once the early worker starts, only it can publish this shard.
+    name: check (0)
+    needs: [census, early]
+    if: ${{ always() && !cancelled() && needs.census.result == 'success' && needs.early.outputs.started != 'yes' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      matrix:
+        shard: [0]
+    env: *batch_env
+    steps: *batch_steps
+  verify:
+    if: always() && github.repository == 'grp06/open-math-agents'
+    needs: [census, check, early, fallback]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: results
+      - run: |
+          set -eu
+          expected=fallback
+          if [[ "$GITHUB_REF_NAME" == benchmark/eager-shard-ready ]]; then expected=early; fi
+          grep -qx "0 $expected $GITHUB_RUN_ID" results/bv-0/worker-0
+          grep -qx "1 check $GITHUB_RUN_ID" results/bv-1/worker-1
+          test "$(find results -name 'worker-*' | wc -l)" -eq 2
+          cat results/bv-*/worker-*
