@@ -1,0 +1,42 @@
+[
+  {
+    "pr": 57975,
+    "head": "38e80b9988f0e9a9fc04b916dcd066d07236725f",
+    "path": "proofs/oeis-a387030.lean"
+  },
+  {
+    "pr": 46219,
+    "head": "4cf97967d27bfc2a283430a1541bffc442d73f8d",
+    "path": "proofs/mo-105906.lean"
+  },
+  {
+    "pr": 47832,
+    "head": "98b9cd0ad5ea438271dbc947b8bb5a5812596c82",
+    "path": "proofs/oeis-a070875.lean"
+  },
+  {
+    "pr": 25552,
+    "head": "edf1c010b6c3357badd51fe6f2c266bd151793f3",
+    "path": "proofs/oeis-a187035.lean"
+  },
+  {
+    "pr": 5552,
+    "head": "7453c35b844d6796deddeff6f61f6cfb4166240b",
+    "path": "proofs/Green37.green_37_lower_bound.R1.H1.R1.H3.lean"
+  },
+  {
+    "pr": 50229,
+    "head": "26dcb94107f4e170f9b6743ab73c5e2d42dede75",
+    "path": "proofs/oeis-a267445.lean"
+  },
+  {
+    "pr": 5710,
+    "head": "8f82c2aa4b034b14df9a3060bebdbb7e76411109",
+    "path": "proofs/Erdos242.erdos_242.R1.H1.R1.H2.lean"
+  },
+  {
+    "pr": 12437,
+    "head": "121ee5fd2e634a680980d3c36630274f885f3841",
+    "path": "proofs/OeisA17666.conjecture.R1.H1.R1.H1.lean"
+  }
+]
