@@ -72,6 +72,7 @@ exec /usr/bin/git "${args[@]}"
             slot = slots / f'base_{j}'; copy_repo(seed, slot)
             git(slot,'fetch','-q','--no-tags','--depth=1','origin',row['head'])
             assert git(slot,'rev-parse',row['head']+':'+row['path']) == row['blob']
+            git(slot,'update-ref',f"refs/oma/req/{row['pr']}",row['head'])
             assert git(slot,'cat-file','-t',row['blob']) == 'blob'
         for mode in (('ordinary','filtered') if i%2==0 else ('filtered','ordinary')):
             host=root/f'{i}-{mode}'; host.mkdir()
@@ -93,13 +94,13 @@ exec /usr/bin/git "${args[@]}"
                 fields=[str(row['pr']),row['head'],row['path'],row['mode'],str(os.getpid()),title,str(src/'.git')]
                 (spool/'req'/f'{j:04}').write_text('\t'.join(fields)+'\n')
             env=dict(os.environ,PATH=str(shim)+os.pathsep+os.environ['PATH'],GITHUB_WORKSPACE=str(host),
-                     Q=str(spool),FIXTURE_MAIN=group['before'])
+                     Q=str(spool),MEASURE_SMALL="1",FIXTURE_MAIN=group['before'])
             start=time.monotonic()
             run=subprocess.run(['bash','-u','-c',script],cwd=work,env=env,text=True,capture_output=True,timeout=75)
             elapsed=time.monotonic()-start
             assert run.returncode==0,run.stderr
             timing=re.search(r'group commit: (\d+) merges .* fetch=([.\d]+)s build=([.\d]+)s push=([.\d]+)s builder=(\w+)',run.stderr)
-            assert timing and timing[5]==('group' if mode=='ordinary' else 'filtered'),run.stderr
+            assert timing and timing[5]==('index' if mode=='ordinary' else 'filtered'),run.stderr
             assert int(timing[1])==len(rows)
             parent=group['before']
             for j,row in enumerate(rows,1):
