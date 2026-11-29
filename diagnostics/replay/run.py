@@ -126,7 +126,7 @@ def prepare(fixture, scratch, mirror, variant, slots):
         raise ValueError("file blob does not match its pinned submission")
     git(mirror,"update-ref","--stdin",data="".join(f"update refs/pull/{n}/head {h}\n" for n,(_,h) in refs.items()).encode())
     for i in range(slots):
-        work=scratch/str(i);work.mkdir();base=work/"base"
+        work=scratch/f"work_{i+1}";work.mkdir();base=work/"base"
         checkout(mirror, base, fixture["base"], ["tools", "data", "statements", "reductions"])
     return trusted, catalogue/"catalog.json",env,refs
 
@@ -142,7 +142,7 @@ class Replay:
         start=time.monotonic()
         row={"pr":e["pr"],"head":e["head"],"ready":e["ready"],"checked":e["checked"]}
         pre=e.get("observed_pre_seconds",5 if e["kind"]=="green" else 3)/self.speed
-        work=self.root/str(slot);base=work/"base"
+        work=self.root/f"work_{slot+1}";base=work/"base"
         if e["kind"] in ("previously_recorded", "previously_disposed"):
             return dict(row, outcome=e["kind"])
         if e.get("closed_at") is not None and (start-self.started)*self.speed >= e["closed_at"]:
@@ -226,6 +226,7 @@ class Replay:
             raise RuntimeError(f"unexpected local push refusal for {e['pr']}: {log[-500:]}")
 
         group=re.search(r"group commit: (\d+) merges.*?fetch=([\d.]+)s build=([\d.]+)s push=([\d.]+)s",log)
+        if group: row["builder"] = "group" if "builder=group" in log else "index"
         if group: row["writer_group"]=[int(group[1]),*map(float,group.groups()[1:])]
         if p.returncode==0:
             # The external acknowledgement is modeled, including time occupying a slot.

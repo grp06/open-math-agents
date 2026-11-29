@@ -66,8 +66,14 @@ def benchmark(flag, dest):
         mirror = hydrate(KIT, fixture, root)
         slots = int(os.environ["TRIAL_SLOTS"])
         replay = Replay(fixture, root, mirror, "reference", slots, 1)
-        for name in ("lint.py", "git_merge.sh"):
+        for name in ("lint.py", "git_merge.sh", "group_commits.py"):
             shutil.copy2(SOURCE / "tools" / name, replay.trusted / "tools" / name)
+        if os.environ["GROUP_BUILD"] == "1":
+            control = SOURCE / ".github/merger-group-build"
+            control.write_text("use 48 " + str(int(time.time()) + 3600) + "\n")
+        replay.env["GITHUB_WORKSPACE"] = str(root)
+        for slot in range(slots):
+            shutil.copy2(SOURCE / "tools/group_commits.py", root / f"work_{slot+1}/base/tools/group_commits.py")
         if flag:
             replay.env["REPLAY_LINT_IDS"] = str(root / "catalog-ids")
         start = time.monotonic()

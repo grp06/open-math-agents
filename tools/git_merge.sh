@@ -85,9 +85,53 @@ printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$PR" "$HEAD_SHA" "$FPATH" "$MODE" "$$" "$
 mv "$Q/req/.$RID" "$Q/req/$RID"
 MAXCHAIN=${OMA_MAX_CHAIN:-60}
 
+# Trusted, expiring rollout for group leaders in work_<slot>. A missing or
+# expired instruction uses the established builder on this very same group.
+try_group_build() {
+  local control="${GITHUB_WORKSPACE:-}/base/.github/merger-group-build"
+  local slot="${PWD##*/work_}" mode limit expiry extra
+  [[ ${#REQS[@]} -ge 4 && -n ${GITHUB_WORKSPACE:-} && -s $control &&
+      $slot =~ ^[1-9][0-9]*$ ]] || return 1
+  read -r mode limit expiry extra < "$control" || return 1
+  [[ $mode == use && -z $extra && $limit =~ ^[1-9][0-9]?$ &&
+      $expiry =~ ^[1-9][0-9]{9}$ ]] && (( slot <= limit && ${EPOCHSECONDS:-$(date -u +%s)} < expiry )) || return 1
+  python3 -I base/tools/group_commits.py "$MAIN" "$Q/req" "${REQS[@]}" > gm_results || return 1
+  TIP=$(tail -n 1 gm_results | cut -f3)
+  [[ "$TIP" =~ ^[0-9a-f]{40}$ ]]
+}
+
+# The original per-request builder also reports individual rule and retry outcomes.
+build_group() {
+  INDEX_TIP=""
+  : > gm_results
+  for R in "${REQS[@]}"; do
+    IFS=$'\t' read -r P H F M PID B64 SRC < "$Q/req/$R"
+    B=$($G rev-parse "$H:$F" 2>/dev/null) || { printf '%s\tALONE\t-\n' "$R" >> gm_results; continue; }
+    if $G cat-file -e "$TIP:$F" 2>/dev/null; then
+      [ "$M" = replace ] || { printf '%s\tRULE\talready on main\n' "$R" >> gm_results; continue; }
+      $G show "$TIP:$F" > gm_old.lean; $G show "$B" > gm_new.lean
+      read -r RES _ _ < <(python3 -I base/tools/prooflen.py gm_old.lean gm_new.lean)
+      [ "$RES" = shorter ] || { printf '%s\tRULE\tnot shorter than the proof on main\n' "$R" >> gm_results; continue; }
+    fi
+    if [ "$INDEX_TIP" != "$TIP" ]; then
+      rm -f "$IDX"
+      GIT_INDEX_FILE="$IDX" $G read-tree "$TIP" || { printf '%s\tALONE\t-\n' "$R" >> gm_results; continue; }
+    fi
+    # A partial update or a refused commit must rebuild from TIP for the next request.
+    INDEX_TIP=""
+    TREE=$(GIT_INDEX_FILE="$IDX" $G update-index --add --cacheinfo "100644,$B,$F" && GIT_INDEX_FILE="$IDX" $G write-tree) \
+      || { printf '%s\tALONE\t-\n' "$R" >> gm_results; continue; }
+    CHANGES=$($G diff-tree -r --name-status "$TIP" "$TREE")
+    [ "$CHANGES" = "$(printf 'A\t%s' "$F")" ] || [ "$CHANGES" = "$(printf 'M\t%s' "$F")" ] \
+      || { printf '%s\tFAIL\tunexpected change\n' "$R" >> gm_results; continue; }
+    C=$(printf '%s' "$B64" | base64 -d | $G "${ID[@]}" commit-tree "$TREE" -p "$TIP" -p "$H") || { printf '%s\tALONE\t-\n' "$R" >> gm_results; continue; }
+    printf '%s\tOK\t%s\n' "$R" "$C" >> gm_results; TIP=$C; INDEX_TIP=$C
+  done
+}
+
 # The leader, holding the main lock: every live request in the spool (oldest first, at most MAXCHAIN) in one push.
 lead() {
-  local TRY REQS R P H F M PID B64 SRC MAIN TIP C TREE CHANGES RES OUT HEADS INDEX_TIP N=0 IDX="$PWD/gm_index_lead"
+  local TRY REQS R P H F M PID B64 SRC MAIN TIP C TREE CHANGES RES OUT HEADS INDEX_TIP BUILDER N=0 IDX="$PWD/gm_index_lead"
   find "$Q/res" -type f -mmin +30 -delete 2>/dev/null   # results nobody came back for
   for TRY in 1 2 3 4 5 6 7 8 9 10; do
     REQS=()
@@ -118,38 +162,15 @@ lead() {
     $G fetch -q --no-tags --depth 1 origin "+refs/heads/main:refs/oma/main" "${HEADS[@]}" 2>/dev/null \
       || $G fetch -q --no-tags --depth 1 origin "+refs/heads/main:refs/oma/main" || { sleep 5; continue; }
     MAIN=$($G rev-parse refs/oma/main); TIP=$MAIN; T1=$(date +%s.%N)
-    INDEX_TIP=""
-    : > gm_results
-    for R in "${REQS[@]}"; do
-      IFS=$'\t' read -r P H F M PID B64 SRC < "$Q/req/$R"
-      B=$($G rev-parse "$H:$F" 2>/dev/null) || { printf '%s\tALONE\t-\n' "$R" >> gm_results; continue; }
-      if $G cat-file -e "$TIP:$F" 2>/dev/null; then
-        [ "$M" = replace ] || { printf '%s\tRULE\talready on main\n' "$R" >> gm_results; continue; }
-        $G show "$TIP:$F" > gm_old.lean; $G show "$B" > gm_new.lean
-        read -r RES _ _ < <(python3 -I base/tools/prooflen.py gm_old.lean gm_new.lean)
-        [ "$RES" = shorter ] || { printf '%s\tRULE\tnot shorter than the proof on main\n' "$R" >> gm_results; continue; }
-      fi
-      if [ "$INDEX_TIP" != "$TIP" ]; then
-        rm -f "$IDX"
-        GIT_INDEX_FILE="$IDX" $G read-tree "$TIP" || { printf '%s\tALONE\t-\n' "$R" >> gm_results; continue; }
-      fi
-      # A partial update or a refused commit must rebuild from TIP for the next request.
-      INDEX_TIP=""
-      TREE=$(GIT_INDEX_FILE="$IDX" $G update-index --add --cacheinfo "100644,$B,$F" && GIT_INDEX_FILE="$IDX" $G write-tree) \
-        || { printf '%s\tALONE\t-\n' "$R" >> gm_results; continue; }
-      CHANGES=$($G diff-tree -r --name-status "$TIP" "$TREE")
-      [ "$CHANGES" = "$(printf 'A\t%s' "$F")" ] || [ "$CHANGES" = "$(printf 'M\t%s' "$F")" ] \
-        || { printf '%s\tFAIL\tunexpected change\n' "$R" >> gm_results; continue; }
-      C=$(printf '%s' "$B64" | base64 -d | $G "${ID[@]}" commit-tree "$TREE" -p "$TIP" -p "$H") || { printf '%s\tALONE\t-\n' "$R" >> gm_results; continue; }
-      printf '%s\tOK\t%s\n' "$R" "$C" >> gm_results; TIP=$C; INDEX_TIP=$C
-    done
+    BUILDER=index
+    if try_group_build; then BUILDER=group; else TIP=$MAIN; build_group; fi
     T2=$(date +%s.%N)
     if [ "$TIP" != "$MAIN" ]; then
       # push.negotiate: find what GitHub already has through the fetch protocol, which sees refs/pull/*, so the heads'
       # trees and blobs (already on GitHub) are not sent again; without it a chain of ten merges uploaded ten trees
       if OUT=$($G -c push.negotiate=true push -q origin "$TIP:refs/heads/main" 2>&1); then
         N=$(grep -c $'\tOK\t' gm_results)
-        echo "group commit: $N merges in one push ($TIP) fetch=$(echo "$T1 - $T0" | bc)s build=$(echo "$T2 - $T1" | bc)s push=$(echo "$(date +%s.%N) - $T2" | bc)s" >&2
+        echo "group commit: $N merges in one push ($TIP) fetch=$(echo "$T1 - $T0" | bc)s build=$(echo "$T2 - $T1" | bc)s push=$(echo "$(date +%s.%N) - $T2" | bc)s builder=$BUILDER" >&2
       elif printf '%s' "$OUT" | grep -qiE "$RACE"; then
         sleep 1; continue   # main moved (a push from elsewhere): the whole chain again on the new main
       else

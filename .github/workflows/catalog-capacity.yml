@@ -1,39 +1,33 @@
-name: Compare trusted lint and merger capacity
+name: Verify grouped Git commits on pinned review cohorts
 on:
   push:
-    branches: [benchmark/mixed-review-capacity]
+    branches: [benchmark/verified-group-commits]
 permissions:
   contents: read
 jobs:
   replay:
     if: github.repository == 'grp06/open-math-agents'
-    runs-on: ubuntu-26.04
-    timeout-minutes: 40
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - {slots: 32, mode: "off", trial: classic32}
-          - {slots: 40, mode: "off", trial: classic40}
-          - {slots: 48, mode: "off", trial: classic48}
-          - {slots: 32, mode: use, trial: ordered32}
-          - {slots: 40, mode: use, trial: ordered40}
-          - {slots: 48, mode: use, trial: ordered48}
+        cohort: [mixed, single]
+        group: [0, 1]
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Review ordering and checkpoint recovery
-        run: bash tests/test_merger_order.sh && bash tests/test_merger_pick.sh
-      - name: Replay one production cohort against a disposable Git remote
+      - run: python3 -I tests/test_group_commits.py
+      - name: Replay trusted decisions and write to an isolated Git remote
         env:
-          COHORT: mixed
-          TRIAL_MODE: ${{ matrix.mode }}
-          TRIAL_SLOTS: ${{ matrix.slots }}
-          INDEX: "1"
-        run: python3 -B diagnostics/bench_dispatch.py "$INDEX" results
+          COHORT: ${{ matrix.cohort }}
+          GROUP_BUILD: ${{ matrix.group }}
+          TRIAL_MODE: use
+          TRIAL_SLOTS: "36"
+        run: python3 -B diagnostics/bench_dispatch.py 1 results
       - uses: actions/upload-artifact@v4
         with:
-          name: mixed-${{ matrix.trial }}
+          name: group-${{ matrix.cohort }}-${{ matrix.group }}
           path: results
           if-no-files-found: error
