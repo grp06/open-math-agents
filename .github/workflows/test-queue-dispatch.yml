@@ -1,0 +1,19 @@
+name: Exercise duplicate review dispatch
+on:
+  push:
+    branches: [benchmark/queue-green-heads-test]
+permissions:
+  contents: read
+jobs:
+  dispatch:
+    if: github.repository == 'grp06/open-math-agents'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check queue selection and handover
+        run: bash tests/test_merger_pick.sh
+      - name: Exercise production dispatch with a controlled verdict worker
+        run: bash diagnostics/exercise_dispatch.sh
