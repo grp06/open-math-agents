@@ -1,0 +1,441 @@
+{
+  "checkpoint": "dd125cf964efea8172c0bde507f36a226d27ab7d",
+  "selected_at": "2026-11-29T06:05:44+00:00",
+  "repo": "lefttosolve2/open-math-agents",
+  "runs": [
+    {
+      "id": 46228720774,
+      "node_id": "WFR_kwLOV7yKIM8AAAAKw3JMhg",
+      "sha": "23d3dfa5e028f224ffadf34f833f221f2ee508fa",
+      "title": "check-proof #64402",
+      "conclusion": "success"
+    },
+    {
+      "id": 46225458081,
+      "node_id": "WFR_kwLOV7yKIM8AAAAKw0CDoQ",
+      "sha": "e7e737d1309148ce8ad18277720fdedfe3b5dbcf",
+      "title": "check-proof #61896",
+      "conclusion": "success"
+    },
+    {
+      "id": 46227570499,
+      "node_id": "WFR_kwLOV7yKIM8AAAAKw2C_Qw",
+      "sha": "1b2811e062ef2a5ae57d234ffb69d9c779184cc1",
+      "title": "check-proof #63594",
+      "conclusion": "success"
+    },
+    {
+      "id": 46225385838,
+      "node_id": "WFR_kwLOV7yKIM8AAAAKwz9pbg",
+      "sha": "086fa4209b5a942458213cc43dd06dd5bfd2c48f",
+      "title": "check-proof #61845",
+      "conclusion": "success"
+    },
+    {
+      "id": 46226559673,
+      "node_id": "WFR_kwLOV7yKIM8AAAAKw1FSuQ",
+      "sha": "2eda4f19186b414a180eecc8c8e402be1cb29355",
+      "title": "check-proof #62664",
+      "conclusion": "success"
+    },
+    {
+      "id": 46225369880,
+      "node_id": "WFR_kwLOV7yKIM8AAAAKwz8rGA",
+      "sha": "3ee109b30a8b5d203aff381c8b2640011526406e",
+      "title": "check-proof #61835",
+      "conclusion": "success"
+    },
+    {
+      "id": 46227570823,
+      "node_id": "WFR_kwLOV7yKIM8AAAAKw2DAhw",
+      "sha": "66a91d53b7b4962d56daffed693b7bad4ed52028",
+      "title": "check-proof #63597",
+      "conclusion": "success"
+    },
+    {
+      "id": 46225417821,
+      "node_id": "WFR_kwLOV7yKIM8AAAAKwz_mXQ",
+      "sha": "784fb19407cd83eb3c66a2e2d84b3bd5ea3d393e",
+      "title": "check-proof #61869",
+      "conclusion": "success"
+    },
+    {
+      "id": 46223160498,
+      "node_id": "WFR_kwLOV7yKIM8AAAAKwx10sg",
+      "sha": "00d9bac25800b575816e306a55c5ee676738d971",
+      "title": "check-proof #60038",
+      "conclusion": "success"
+    },
+    {
+      "id": 46224358909,
+      "node_id": "WFR_kwLOV7yKIM8AAAAKwy-9_Q",
+      "sha": "2a40d6045439fcab785bb63c6dc331d90dbf7cb6",
+      "title": "check-proof #61101",
+      "conclusion": "success"
+    },
+    {
+      "id": 46227575268,
+      "node_id": "WFR_kwLOV7yKIM8AAAAKw2DR5A",
+      "sha": "064ddaf8e4177b0c1ee7efbf34597f4c79386c33",
+      "title": "check-proof #63605",
+      "conclusion": "success"
+    },
+    {
+      "id": 46228550482,
+      "node_id": "WFR_kwLOV7yKIM8AAAAKw2-zUg",
+      "sha": "d67f3965770192d3b18ba1038ecdaa296a10c407",
+      "title": "check-proof #58135",
+      "conclusion": "success"
+    },
+    {
+      "id": 46226391078,
+      "node_id": "WFR_kwLOV7yKIM8AAAAKw07AJg",
+      "sha": "ffe8dcbec482c897c2edeed9e3ebcabdf962b441",
+      "title": "check-proof #62562",
+      "conclusion": "success"
+    },
+    {
+      "id": 46228489670,
+      "node_id": "WFR_kwLOV7yKIM8AAAAKw27Fxg",
+      "sha": "56959af4de574699e580541bfbe6891901baff8a",
+      "title": "check-proof #64272",
+      "conclusion": "success"
+    },
+    {
+      "id": 46227615997,
+      "node_id": "WFR_kwLOV7yKIM8AAAAKw2Fw_Q",
+      "sha": "73d09435b1d4237372ef66ab23f9432c7d358144",
+      "title": "check-proof #63643",
+      "conclusion": "success"
+    },
+    {
+      "id": 46227623847,
+      "node_id": "WFR_kwLOV7yKIM8AAAAKw2GPpw",
+      "sha": "84867aa97b97e23d715e2d660bdcddb466adada0",
+      "title": "check-proof #63649",
+      "conclusion": "success"
+    },
+    {
+      "id": 46224361421,
+      "node_id": "WFR_kwLOV7yKIM8AAAAKwy_HzQ",
+      "sha": "97ca56bb2f2369e0ff42cdfa79f024c92517972e",
+      "title": "check-proof #61102",
+      "conclusion": "success"
+    },
+    {
+      "id": 46228516997,
+      "node_id": "WFR_kwLOV7yKIM8AAAAKw28whQ",
+      "sha": "9dbc2abdccd46c04a3802960091ac913ea3ff8a6",
+      "title": "check-proof #64291",
+      "conclusion": "success"
+    },
+    {
+      "id": 46227524227,
+      "node_id": "WFR_kwLOV7yKIM8AAAAKw2AKgw",
+      "sha": "5d8e8c46013b053885235148a41a248d661553b4",
+      "title": "check-proof #63551",
+      "conclusion": "success"
+    },
+    {
+      "id": 46226499627,
+      "node_id": "WFR_kwLOV7yKIM8AAAAKw1BoKw",
+      "sha": "f72a1ecf2ba224bbaf2210ed89f63c6e64efc06e",
+      "title": "check-proof #62625",
+      "conclusion": "success"
+    },
+    {
+      "id": 46224336377,
+      "node_id": "WFR_kwLOV7yKIM8AAAAKwy9l-Q",
+      "sha": "3311a9e32304d4cdca72243b3bddf83121db014d",
+      "title": "check-proof #61082",
+      "conclusion": "success"
+    },
+    {
+      "id": 46228410115,
+      "node_id": "WFR_kwLOV7yKIM8AAAAKw22PAw",
+      "sha": "e02ea649d46dad6c3c3fa6b2e2f71f0ab6e19015",
+      "title": "check-proof #64234",
+      "conclusion": "failure"
+    },
+    {
+      "id": 46225329587,
+      "node_id": "WFR_kwLOV7yKIM8AAAAKwz6Nsw",
+      "sha": "cc088051e73c213c739b0be779bf363dc0caa935",
+      "title": "check-proof #61809",
+      "conclusion": "success"
+    },
+    {
+      "id": 46228480894,
+      "node_id": "WFR_kwLOV7yKIM8AAAAKw26jfg",
+      "sha": "39b42352029762eedfbdf7676a026d1786218993",
+      "title": "check-proof #64268",
+      "conclusion": "success"
+    },
+    {
+      "id": 46224267897,
+      "node_id": "WFR_kwLOV7yKIM8AAAAKwy5aeQ",
+      "sha": "6e7f6c72f066e0c4d0ca984e33a7d2d5a2bf05b4",
+      "title": "check-proof #61033",
+      "conclusion": "success"
+    },
+    {
+      "id": 46224243828,
+      "node_id": "WFR_kwLOV7yKIM8AAAAKwy38dA",
+      "sha": "75bc975b777e11413acf124aa312160311c1c0f1",
+      "title": "check-proof #61007",
+      "conclusion": "success"
+    },
+    {
+      "id": 46224350722,
+      "node_id": "WFR_kwLOV7yKIM8AAAAKwy-eAg",
+      "sha": "e8d4f8a874dce2c39086b5223a416454b7cc0905",
+      "title": "check-proof #61095",
+      "conclusion": "success"
+    },
+    {
+      "id": 46225496702,
+      "node_id": "WFR_kwLOV7yKIM8AAAAKw0Eafg",
+      "sha": "a86009f57165c2d7eefbfbefe0b6612fabbe6a30",
+      "title": "check-proof #61829",
+      "conclusion": "success"
+    },
+    {
+      "id": 46224345910,
+      "node_id": "WFR_kwLOV7yKIM8AAAAKwy-LNg",
+      "sha": "5dde9b375bf8187542f0041350920618a6829af9",
+      "title": "check-proof #61014",
+      "conclusion": "success"
+    },
+    {
+      "id": 46228509103,
+      "node_id": "WFR_kwLOV7yKIM8AAAAKw28Rrw",
+      "sha": "547e5c1ebf6834449def62cf4be0253b5d85f5c9",
+      "title": "check-proof #64225",
+      "conclusion": "success"
+    },
+    {
+      "id": 46224387608,
+      "node_id": "WFR_kwLOV7yKIM8AAAAKwzAuGA",
+      "sha": "57aca85795a404aadebf403777b4d8137a8c5997",
+      "title": "check-proof #61122",
+      "conclusion": "success"
+    },
+    {
+      "id": 46223147152,
+      "node_id": "WFR_kwLOV7yKIM8AAAAKwx1AkA",
+      "sha": "a31dc00b86bf5be6d3c72894f8b88c1347ef41ca",
+      "title": "check-proof #59594",
+      "conclusion": "success"
+    },
+    {
+      "id": 46224348682,
+      "node_id": "WFR_kwLOV7yKIM8AAAAKwy-WCg",
+      "sha": "4ef601caae0fede5381e038921988df2971d9f0f",
+      "title": "check-proof #61093",
+      "conclusion": "success"
+    },
+    {
+      "id": 46226560538,
+      "node_id": "WFR_kwLOV7yKIM8AAAAKw1FWGg",
+      "sha": "a1ae0d71740277c5da4ea205ce3d92e2357ba6cd",
+      "title": "check-proof #62665",
+      "conclusion": "success"
+    },
+    {
+      "id": 46228614350,
+      "node_id": "WFR_kwLOV7yKIM8AAAAKw3Cszg",
+      "sha": "966be23ec832b55f9f4646b04d711a9c3987c9bb",
+      "title": "check-proof #64348",
+      "conclusion": "success"
+    },
+    {
+      "id": 46226460047,
+      "node_id": "WFR_kwLOV7yKIM8AAAAKw0_Njw",
+      "sha": "8a5e610d9546659528d722caf95ac8c2b8e95d49",
+      "title": "check-proof #62530",
+      "conclusion": "success"
+    },
+    {
+      "id": 46227543831,
+      "node_id": "WFR_kwLOV7yKIM8AAAAKw2BXFw",
+      "sha": "50d62928dc2475664104499fbd43a4224f77e8b4",
+      "title": "check-proof #63570",
+      "conclusion": "success"
+    },
+    {
+      "id": 46226491308,
+      "node_id": "WFR_kwLOV7yKIM8AAAAKw1BHrA",
+      "sha": "39efb9d0ae9a4eea249a1bc8c5ecdecf377fa030",
+      "title": "check-proof #60494",
+      "conclusion": "success"
+    },
+    {
+      "id": 46227516085,
+      "node_id": "WFR_kwLOV7yKIM8AAAAKw1_qtQ",
+      "sha": "cc835efd95fdbe95521f75baf02ad443b52fee4c",
+      "title": "check-proof #63537",
+      "conclusion": "success"
+    },
+    {
+      "id": 46224374496,
+      "node_id": "WFR_kwLOV7yKIM8AAAAKwy_64A",
+      "sha": "fe5a9f559b2264ea759206fdf6cf46dd52ba5cfc",
+      "title": "check-proof #61113",
+      "conclusion": "success"
+    },
+    {
+      "id": 46225464618,
+      "node_id": "WFR_kwLOV7yKIM8AAAAKw0CdKg",
+      "sha": "61a820cca5cf2b74acfd0c7c893c42bc2a64f0b1",
+      "title": "check-proof #61903",
+      "conclusion": "success"
+    },
+    {
+      "id": 46226495866,
+      "node_id": "WFR_kwLOV7yKIM8AAAAKw1BZeg",
+      "sha": "340f8d6f144e418b4dc39be19489e1ec0d3c2320",
+      "title": "check-proof #62621",
+      "conclusion": "success"
+    },
+    {
+      "id": 46228560637,
+      "node_id": "WFR_kwLOV7yKIM8AAAAKw2_a_Q",
+      "sha": "3549efb5a8824ed7499415c783b5c6b12c8ae462",
+      "title": "check-proof #58147",
+      "conclusion": "success"
+    },
+    {
+      "id": 46223141061,
+      "node_id": "WFR_kwLOV7yKIM8AAAAKwx0oxQ",
+      "sha": "93f21beb602ab575412ee56ff41d3e4a11a2eaa4",
+      "title": "check-proof #60023",
+      "conclusion": "success"
+    },
+    {
+      "id": 46225391563,
+      "node_id": "WFR_kwLOV7yKIM8AAAAKwz9_yw",
+      "sha": "62cf90f936d5af891e6443000130482ebee1f220",
+      "title": "check-proof #61775",
+      "conclusion": "success"
+    },
+    {
+      "id": 46225402454,
+      "node_id": "WFR_kwLOV7yKIM8AAAAKwz-qVg",
+      "sha": "db510e8e595535906376e54e02b83ee1cd571ce4",
+      "title": "check-proof #61860",
+      "conclusion": "success"
+    },
+    {
+      "id": 46223189162,
+      "node_id": "WFR_kwLOV7yKIM8AAAAKwx3kqg",
+      "sha": "54532f59e257114a2d693ffebc7fd7babaa6a3cd",
+      "title": "check-proof #60055",
+      "conclusion": "success"
+    },
+    {
+      "id": 46224327211,
+      "node_id": "WFR_kwLOV7yKIM8AAAAKwy9CKw",
+      "sha": "e03d58c6ad591059ba24730013f5d53bf30bbdd5",
+      "title": "check-proof #61070",
+      "conclusion": "success"
+    },
+    {
+      "id": 46223130968,
+      "node_id": "WFR_kwLOV7yKIM8AAAAKwx0BWA",
+      "sha": "ff88ca28233c59867a54dbff2453ede5e81278a9",
+      "title": "check-proof #60013",
+      "conclusion": "success"
+    },
+    {
+      "id": 46224388192,
+      "node_id": "WFR_kwLOV7yKIM8AAAAKwzAwYA",
+      "sha": "b4aec7898bd875a00944ffe988649ef1a09cfd1d",
+      "title": "check-proof #61124",
+      "conclusion": "success"
+    },
+    {
+      "id": 46228612814,
+      "node_id": "WFR_kwLOV7yKIM8AAAAKw3Cmzg",
+      "sha": "a497310aef1c128731c310b83fc62c788eabc35a",
+      "title": "check-proof #64345",
+      "conclusion": "success"
+    },
+    {
+      "id": 46226408890,
+      "node_id": "WFR_kwLOV7yKIM8AAAAKw08Fug",
+      "sha": "7c0744c7c6554c6ccac91c48e0a1a3e7e25a7766",
+      "title": "check-proof #62572",
+      "conclusion": "success"
+    },
+    {
+      "id": 46224352900,
+      "node_id": "WFR_kwLOV7yKIM8AAAAKwy-mhA",
+      "sha": "0b8868043f4c9101bf92635a0b95aecc9522706f",
+      "title": "check-proof #61016",
+      "conclusion": "success"
+    },
+    {
+      "id": 46225350723,
+      "node_id": "WFR_kwLOV7yKIM8AAAAKwz7gQw",
+      "sha": "243d820f49c170ba9a9c799d48af65fae0f72b27",
+      "title": "check-proof #61821",
+      "conclusion": "success"
+    },
+    {
+      "id": 46223215549,
+      "node_id": "WFR_kwLOV7yKIM8AAAAKwx5LvQ",
+      "sha": "0a159122d746ee05ef9f118049f81ed5929bddd9",
+      "title": "check-proof #60066",
+      "conclusion": "success"
+    },
+    {
+      "id": 46224236077,
+      "node_id": "WFR_kwLOV7yKIM8AAAAKwy3eLQ",
+      "sha": "53ca51ffc1e6c61395186de579af35afa1eb1605",
+      "title": "check-proof #60992",
+      "conclusion": "success"
+    },
+    {
+      "id": 46223191368,
+      "node_id": "WFR_kwLOV7yKIM8AAAAKwx3tSA",
+      "sha": "5f7999626ee4c83ab1275140be8e43d8c6a8ec70",
+      "title": "check-proof #60056",
+      "conclusion": "success"
+    },
+    {
+      "id": 46228575304,
+      "node_id": "WFR_kwLOV7yKIM8AAAAKw3AUSA",
+      "sha": "1226e4c921a0e6c30dcbb9b3fe354191b4053beb",
+      "title": "check-proof #64319",
+      "conclusion": "success"
+    },
+    {
+      "id": 46225474142,
+      "node_id": "WFR_kwLOV7yKIM8AAAAKw0DCXg",
+      "sha": "a4535826a1dd5bbc9dbcb0288dd8ded15e5225ce",
+      "title": "check-proof #61908",
+      "conclusion": "success"
+    },
+    {
+      "id": 46224304060,
+      "node_id": "WFR_kwLOV7yKIM8AAAAKwy7nvA",
+      "sha": "1036dbdbebf21e9699ba782fcefb8fb93a3580b9",
+      "title": "check-proof #61062",
+      "conclusion": "success"
+    },
+    {
+      "id": 46228849179,
+      "node_id": "WFR_kwLOV7yKIM8AAAAKw3RCGw",
+      "sha": "389a0c3ded37a7a3266c52403b872a2e9cc201e1",
+      "title": "check-proof #64488",
+      "conclusion": "failure"
+    },
+    {
+      "id": 46225399883,
+      "node_id": "WFR_kwLOV7yKIM8AAAAKwz-gSw",
+      "sha": "ba7c157dca2914f9734955f3160d7ae46a4858bc",
+      "title": "check-proof #61768",
+      "conclusion": "success"
+    }
+  ]
+}

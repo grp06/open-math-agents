@@ -1,0 +1,25 @@
+name: Measure proof acceptance lookups
+on:
+  push:
+    branches: [benchmark/review-step-lookup]
+permissions:
+  contents: read
+jobs:
+  compare:
+    if: github.repository == 'grp06/open-math-agents'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: diagnostics
+      - name: Compare bounded job lookups on pinned queued revisions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I diagnostics/step-lookup.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: step-lookup
+          path: step-lookup.json
+          retention-days: 2
