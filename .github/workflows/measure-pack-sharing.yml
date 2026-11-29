@@ -1,4 +1,4 @@
-name: Measure immutable pack sharing
+name: Measure refresh of existing review checkouts
 on:
   push:
     branches: [benchmark/private-pack-sharing]
@@ -14,10 +14,10 @@ jobs:
         with:
           path: base
           persist-credentials: false
-      - name: Copy private worker trees and recreate verified merges
-        run: python3 -I base/diagnostics/copy-replay.py
+      - name: Advance private worker trees on pinned production revisions
+        run: python3 -I base/diagnostics/warm-refresh.py
       - uses: actions/upload-artifact@v4
         with:
-          name: worker-pack-comparison
+          name: warm-refresh
           path: measurements.json
           retention-days: 2
