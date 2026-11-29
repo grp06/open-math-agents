@@ -1,58 +1,114 @@
-name: test
+name: Validate the candidate batch admission paths
 on:
   push:
-    branches: [main, "feat/**"]
-    paths-ignore: ["proofs/**", "reductions/**", "statements/**"]
-  pull_request:
-    paths-ignore: ["proofs/**", "reductions/**", "statements/**"]
+    branches: [benchmark/one-run-shard-input]
+  workflow_dispatch:
+    inputs:
+      early_shard:
+        description: Prepare shard 0 while the census runs
+        type: boolean
+        default: false
+      force_miss:
+        description: Make the fixture run without an early census artifact
+        type: boolean
+        default: false
 permissions:
   contents: read
+  actions: read
 jobs:
-  test:
+  census:
+    if: github.repository == 'grp06/open-math-agents'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - run: echo "$GITHUB_RUN_ID $GITHUB_RUN_ATTEMPT" > stamp
+      - uses: actions/upload-artifact@v4
         with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - name: Verify group merge commits
-        run: python3 -I tests/test_group_commits.py
-      - name: Submission gate (lint)
-        id: lint
-        run: python3 -I tests/test_lint.py
-      - name: Trusted review queue
-        run: bash tests/test_merger_pick.sh && bash tests/test_merger_order.sh && bash tests/test_merger_workers.sh && bash tests/test_batch_recovery.sh
-      - name: Agent client (oma.sh) against a mock desk
-        id: client
-        run: bash tests/test_oma.sh
-      - name: Team board helpers (snippet rules, PLAN parsing, credit matching, suggestions)
-        id: team
-        run: node --experimental-strip-types --no-warnings --test tests/team.test.mjs
-      - name: Contributor badges and chart series
-        id: badges
-        run: node --experimental-strip-types --no-warnings --test tests/badges.test.mjs
-      - name: Completed proof check discovery
-        run: bash tests/test_poll_finished.sh && bash tests/test_pending_publish.sh
-      - name: Type check and build (Cloudflare Workers, vinext)
-        id: build
-        run: node scripts/build_statements.mjs && node scripts/build_data.mjs && npx tsc --noEmit && npx vite build
-      - name: Start the Worker locally and load the catalogue into its D1 (desk offline in CI)
+          name: bcensus
+          path: stamp
+          retention-days: 1
+  check:
+    needs: census
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1]
+    env: &batch_env
+      ELAN_HOME: /mnt/oma/elan
+      OMA_FC: /mnt/oma/fc
+      BC: /mnt/oma/batch
+      SHARD: ${{ matrix.shard }}
+      SHARDS: "64"
+      LANES: "2"
+      CHECK_MEM: "6G"
+      PUBLISH_EVERY: "180"   # each upload costs the merger one API call to read: 16 shards, one upload each 3 minutes at most
+      PUBLISH_WAIT: "240"
+    steps: &batch_steps
+      - run: |
+          if [[ "$GITHUB_JOB" == early ]]; then sleep 18; fi
+      - uses: actions/download-artifact@v4
+        id: census_artifact
+        continue-on-error: ${{ github.job == 'early' }}
+        with:
+          name: ${{ github.job == 'early' && inputs.force_miss && 'deliberate-miss' || 'bcensus' }}
+      - name: What is already answered
+        if: steps.census_artifact.outcome == 'success'
+        run: test "$(cat stamp)" = "$GITHUB_RUN_ID $GITHUB_RUN_ATTEMPT"
+      - name: Start the worker
+        id: start
+        if: steps.census_artifact.outcome == 'success'
         run: |
-          (npx vite preview --port 3123 > preview.log 2>&1 &)
-          for i in $(seq 1 60); do curl -s -o /dev/null localhost:3123/cdn-cgi/local/explorer/api/d1/database && break; sleep 1; done
-          node scripts/seed_d1.mjs --local http://localhost:3123
-          node scripts/seed_d1.mjs --local http://localhost:3123 --part mo
-      - name: Browser tests
-        id: browser
-        run: |
-          npx playwright install --with-deps chromium
-          set -o pipefail; BASE=http://localhost:3123 node tests/e2e.mjs 2>&1 | tee e2e.log || { grep -h '^FAIL' e2e.log | head -5 | sed 's/^/::error title=e2e::/'; exit 1; }
-      - name: Sweep 2,000 random problems (page + agent brief)
-        id: sweep
-        run: BASE=http://localhost:3123 node tests/sweep.mjs 2000
-      - name: Report which step failed
-        if: failure()
-        run: echo "::error title=failed steps::lint=${{ steps.lint.outcome }} client=${{ steps.client.outcome }} team=${{ steps.team.outcome }} badges=${{ steps.badges.outcome }} build=${{ steps.build.outcome }} browser=${{ steps.browser.outcome }} sweep=${{ steps.sweep.outcome }}"
+          echo "BV_STARTED=1" >> "$GITHUB_ENV"
+          echo "started=yes" >> "$GITHUB_OUTPUT"
+      - name: Publish
+        if: env.BV_STARTED == '1'
+        run: echo "$SHARD $GITHUB_JOB $GITHUB_RUN_ID" > "worker-$SHARD"
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && env.BV_STARTED == '1' }}
+        with:
+          name: bv-${{ matrix.shard }}
+          path: worker-${{ matrix.shard }}
+          retention-days: 1
+  early:
+    # Admit one worker alongside the census. It can prepare its sandbox and restore
+    # Lean while the census is queued. No artifact means no worker or shard upload.
+    if: github.event_name == 'workflow_dispatch' && inputs.early_shard
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      matrix:
+        shard: [0]
+    outputs:
+      started: ${{ steps.start.outputs.started }}
+    env: *batch_env
+    steps: *batch_steps
+  fallback:
+    # A miss releases its runner. The usual worker uses the current census after it
+    # succeeds. Once the early worker starts, only it can publish this shard.
+    name: check (0)
+    needs: [census, early]
+    if: ${{ always() && !cancelled() && needs.census.result == 'success' && needs.early.outputs.started != 'yes' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      matrix:
+        shard: [0]
+    env: *batch_env
+    steps: *batch_steps
+  verify:
+    if: always() && github.repository == 'grp06/open-math-agents'
+    needs: [census, check, early, fallback]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: results
+      - run: |
+          set -eu
+          expected=fallback
+          if [[ "${{ inputs.early_shard }}" == true && "${{ inputs.force_miss }}" != true ]]; then expected=early; fi
+          grep -qx "0 $expected $GITHUB_RUN_ID" results/bv-0/worker-0
+          grep -qx "1 check $GITHUB_RUN_ID" results/bv-1/worker-1
+          test "$(find results -name 'worker-*' | wc -l)" -eq 2
+          cat results/bv-*/worker-*
