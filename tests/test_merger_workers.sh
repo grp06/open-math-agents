@@ -125,8 +125,8 @@ for (( n=1; n<=25; n++ )); do
   printf -v row '%s\t%040d\t1\turl\t2026-01-01T00:00:00Z\tsuccess\tcheck-proof #%s\t' "$n" "$n" "$n"
   QL+=("$row")
 done
-declare -A SYNCED=() SYNCED_AT=() SYNC_RETRY=()
-TOOLS_REV=version-one; SYNC_PID=""; SYNC_SLOT=""; MAXS=4
+declare -A SYNCED=() SYNCED_AT=() SYNC_RETRY=() SYNC_PIDS=() SYNC_REVS=()
+TOOLS_REV=version-one; COLD_SYNC=""; MAXS=4
 sync_slot() {
   [[ ${SYNC_FAIL:-0} = 0 ]] || return 1
   while [[ -e "$ROOT/pause-copy" && ! -e "$ROOT/finish" ]]; do sleep .05; done
@@ -141,9 +141,9 @@ SYNC_FAIL=1; step; finish_slot_sync wait
 # rows while another checkout is blocked. A pending copy owns no queue row.
 step; finish_slot_sync wait
 touch pause-copy; step
-[[ "$QI" = 1 && "$SYNC_SLOT" = 3 && ! -e done/2.1 ]]
+[[ "$QI" = 1 && -n ${SYNC_PIDS[3]:-} && ! -e done/2.1 ]]
 kill "${SPID[2]}"; wait "${SPID[2]}" || true
-step; [[ "$QI" = 2 && "$SYNC_SLOT" = 3 && ! -e done/3.1 ]]
+step; [[ "$QI" = 2 && -n ${SYNC_PIDS[3]:-} && ! -e done/3.1 ]]
 # A trusted tools update during the delayed copy invalidates its result.
 TOOLS_REV=version-two; rm pause-copy; finish_slot_sync wait
 [[ ${SYNCED[3]} = version-one ]]
@@ -159,6 +159,33 @@ touch finish; wait
 step; finish_slot_sync wait; step; [[ "$QI" -ge 6 ]]
 echo 'Timed worker capacity, disk limit, budget pause, expiry, and checkout retry passed.'
 
+# Two existing, idle destinations can copy at once under the timed trial.
+# Fresh checkouts stay serial. Expiry and low disk affect new copies only.
+(
+  ROOT="$ROOT/pairs"; mkdir -p "$ROOT/base/.github"
+  SYNC_PIDS=(); SYNC_REVS=(); SYNCED=(); SYNCED_AT=(); SYNC_RETRY=(); COLD_SYNC=""
+  NOW=$(date +%s); TOOLS_REV=first; SZ=100; SLOTS=4; NEW_CHECKOUT=0
+  policy="$ROOT/base/.github/merger-warm-checkouts"
+  echo "pair $(( NOW + 100 ))" > "$policy"
+  for slot in 1 2 3; do mkdir -p "$ROOT/base_$slot/.git"; touch "$ROOT/base_$slot/.git/HEAD"; done
+  sync_slot() { while [[ ! -e "$ROOT/go-$1" ]]; do sleep .05; done; [[ $1 != 2 ]]; }
+  df() { printf 'heading\nvolume 1 2 %s 4 /\n' "$FREE"; }
+  FREE=3172; ready_review_slot 1 || :; ready_review_slot 2 || :
+  [[ ${#SYNC_PIDS[@]} == 1 && -n ${SYNC_PIDS[1]:-} ]]
+  FREE=3400; NOW=$(( NOW + 1 )); ready_review_slot 4 || :
+  [[ ${#SYNC_PIDS[@]} == 1 ]]
+  ready_review_slot 2 || :; ready_review_slot 3 || :
+  [[ ${#SYNC_PIDS[@]} == 2 && -n ${SYNC_PIDS[2]:-} ]]
+  echo "pair $NOW" > "$policy"; TOOLS_REV=second; touch "$ROOT/go-1"
+  wait "${SYNC_PIDS[1]}"; finish_slot_sync
+  [[ ${SYNCED[1]} == first && -n ${SYNC_PIDS[2]:-} ]]
+  NOW=$(( NOW + 1 )); ready_review_slot 3 || :; [[ ${#SYNC_PIDS[@]} == 1 ]]
+  touch "$ROOT/go-2"; finish_slot_sync wait
+  [[ ${#SYNC_PIDS[@]} == 0 && ${SYNC_RETRY[2]} -gt $NOW && -z ${SYNCED[2]:-} ]]
+  echo "pair $(( NOW + 100 ))" > "$policy"; ready_review_slot 4 || :; ready_review_slot 3 || :
+  [[ $COLD_SYNC == 4 && ${#SYNC_PIDS[@]} == 1 ]]
+  touch "$ROOT/go-4"; finish_slot_sync wait; [[ -z $COLD_SYNC ]]
+)
 
 # A slot can read every pinned blob and materialize the selected submission.
 # Expiry or a failed conversion reconstructs the normal checkout, including
