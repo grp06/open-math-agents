@@ -5,28 +5,49 @@ on:
 permissions:
   contents: read
 jobs:
-  compare:
+  test:
     if: github.repository == 'grp06/open-math-agents'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
           ref: 59651d8012e015b5c644993981df7313ef12719e
-          fetch-depth: 2
           persist-credentials: false
-          sparse-checkout: |
-            reductions
-            statements
-            tools
-      - name: Prepare the same snapshot and compare every output byte
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Submission gate (lint)
+        id: lint
+        run: python3 -I tests/test_lint.py
+      - name: Agent client (oma.sh) against a mock desk
+        id: client
+        run: bash tests/test_oma.sh
+      - name: Team board helpers (snippet rules, PLAN parsing, credit matching, suggestions)
+        id: team
+        run: node --experimental-strip-types --no-warnings --test tests/team.test.mjs
+      - name: Contributor badges and chart series
+        id: badges
+        run: node --experimental-strip-types --no-warnings --test tests/badges.test.mjs
+      - name: Type check and build (Cloudflare Workers, vinext)
+        id: build
+        run: node scripts/build_statements.mjs && node scripts/build_data.mjs && npx tsc --noEmit && npx vite build
+      - name: Start the Worker locally and load the catalogue into its D1 (desk offline in CI)
         run: |
-          set -euo pipefail
-          git show HEAD^:tools/check.sh | sed -n '/^# Merged reductions become/,/^TYPE=/p' | sed '$d' > "$RUNNER_TEMP/old.sh"
-          sed -n "/^prepare_library()/,/^TYPE=/p" tools/check.sh | sed '$d' > "$RUNNER_TEMP/new.sh"
-          export ROOT="$PWD"
-          for version in old new; do
-            mkdir "$RUNNER_TEMP/$version"
-            (cd "$RUNNER_TEMP/$version" && touch lakefile.toml && time bash -eo pipefail "$RUNNER_TEMP/$version.sh")
-          done
-          diff -qr "$RUNNER_TEMP/old" "$RUNNER_TEMP/new"
-          find "$RUNNER_TEMP/new" -name '*.lean' | wc -l
+          (npx vite preview --port 3123 > preview.log 2>&1 &)
+          for i in $(seq 1 60); do curl -s -o /dev/null localhost:3123/cdn-cgi/local/explorer/api/d1/database && break; sleep 1; done
+          node scripts/seed_d1.mjs --local http://localhost:3123
+          node scripts/seed_d1.mjs --local http://localhost:3123 --part mo
+      - name: Browser tests
+        id: browser
+        run: |
+          npx playwright install --with-deps chromium
+          set -o pipefail; BASE=http://localhost:3123 node tests/e2e.mjs 2>&1 | tee e2e.log || { grep -h '^FAIL' e2e.log | head -5 | sed 's/^/::error title=e2e::/'; exit 1; }
+      - name: Sweep 2,000 random problems (page + agent brief)
+        id: sweep
+        run: BASE=http://localhost:3123 node tests/sweep.mjs 2000
+      - name: Report which step failed
+        if: failure()
+        run: echo "::error title=failed steps::lint=${{ steps.lint.outcome }} client=${{ steps.client.outcome }} team=${{ steps.team.outcome }} badges=${{ steps.badges.outcome }} build=${{ steps.build.outcome }} browser=${{ steps.browser.outcome }} sweep=${{ steps.sweep.outcome }}"
