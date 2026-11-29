@@ -22,7 +22,11 @@ unknown=$(row 1107 "$SHA_A" success 'check-proof #10' unknown)
   ROOT=$(mktemp -d); trap 'rm -rf -- "$ROOT"' EXIT
   cd "$ROOT"; mkdir done spool
   printf '%s\n' "$ROOT/spool/c.new" > spool.list; touch spool/c.new
-  printf '1\t10\t%s\n1\t10\t%s\n1\t10\t%s\n0\t12\t%s\n' "$check" "$batch" "$revised" "$bad" > next.tsv
+  # The higher run ID checks head B. The PR can already be back on A.
+  # Only the older, exact-head duplicate can receive a completion marker.
+  duplicate=$(row 1099 "$SHA_A" success 'check-proof #10')
+  printf '1\t10\t%s\n' "$check" "$batch" "$revised" "$duplicate" > next.tsv
+  printf '0\t12\t%s\n' "$bad" >> next.tsv
   QL=("$other" "$check"); QI=1; DROPPED=0
   sort() {
     if [[ ${!#} == "$fault" ]]; then head -n 1 "$fault"; return 1; fi
@@ -35,12 +39,12 @@ unknown=$(row 1107 "$SHA_A" success 'check-proof #10' unknown)
   for fault in next.tsv next_u.tsv cut; do
     if load_sorted_merger_queue; then exit 1; fi
     [[ $QI == 1 && ${#QL[@]} == 2 && ${QL[0]} == "$other" && ${QL[1]} == "$check" ]]
-    [[ -e spool/c.new && ! -e done/1101.1 && $DROPPED == 0 ]]
+    [[ -e spool/c.new && ! -e done/1099.1 && ! -e done/1101.1 && $DROPPED == 0 ]]
   done
   fault=none
   load_sorted_merger_queue
-  [[ $QI == 0 && ${#QL[@]} == 3 && ${QL[0]} == "$bad" && ${QL[1]} == "$batch" && ${QL[2]} == "$revised" ]]
-  [[ ! -e spool/c.new && -e done/1101.1 && $DROPPED == 1 ]]
+  [[ $QI == 0 && ${#QL[@]} == 4 && ${QL[0]} == "$bad" && ${QL[1]} == "$batch" && ${QL[2]} == "$check" && ${QL[3]} == "$revised" ]]
+  [[ ! -e spool/c.new && -e done/1099.1 && ! -e done/1101.1 && $DROPPED == 1 ]]
   : > next.tsv; touch spool/c.new
   load_sorted_merger_queue
   [[ $QI == 0 && ${#QL[@]} == 0 && ! -e spool/c.new ]]
@@ -121,4 +125,40 @@ echo 'Passed merger queue selection, fallback and checkpoint checks.'
   : > pending.txt
   echo 'use 1000000000' > "$control"
   if rank_ordinary_review_rows; then exit 1; fi
+)
+
+# Run the actual verdict worker and dispatcher together. A stale run retires
+# before fetching the diff. The same PR head can then get an ordinary verdict.
+(
+  repo=$(cd "$(dirname "$0")/.." && pwd)
+  ROOT=$(mktemp -d); trap 'rm -rf -- "$ROOT"' EXIT
+  export ROOT REPO=fixture/repository
+  cd "$ROOT"; mkdir -p base_1/tools base_1/data done remerge batch/b7-example
+  cp "$repo/tools/verdict_one.sh" base_1/tools/
+  printf '{"problems":[]}\n' > base_1/data/catalog.json
+  echo 7 > batch/b7-example/pr.txt
+  printf '{"verdict":"rejected","reason":"invalid proof"}\n' > batch/b7-example/verdict.json
+  sed -n '/^verdict() {/,/^}/p' "$repo/tools/merger_loop.sh" > worker.sh
+  source worker.sh
+  gh() {
+    printf '%s\n' "$*" >> "$ROOT/api-calls"
+    case "$*" in
+      'api repos/fixture/repository/pulls/7') cat "$ROOT/pr.json" ;;
+      'api repos/fixture/repository/pulls/7/files') echo '[{"filename":"proofs/example.lean","status":"added"}]' ;;
+      *) return 1 ;;
+    esac
+  }
+  export -f gh
+  touch done/b7-example.3
+  printf '{"state":"open","base":{"ref":"main"},"head":{"sha":"%s"}}\n' "$SHA_B" > pr.json
+  (set +e; verdict b7-example "$SHA_A" 3 url 0 1 failure 'batch #7' batch)
+  [[ $(cat api-calls) == 'api repos/fixture/repository/pulls/7' ]]
+  [[ -e done/b7-example.3 && ! -e done/pr.7.$SHA_A && ! -e verdicts.log ]]
+  grep -q 'skip: stale' vlog.txt
+  # A later trusted source for the restored head must reach the worker.
+  cp -R batch/b7-example batch/b7-restored
+  printf '{"state":"open","base":{"ref":"main"},"head":{"sha":"%s"}}\n' "$SHA_A" > pr.json
+  (set +e; OMA_COMMENT_EVERY=99999999999 verdict b7-restored "$SHA_A" 3 url 0 1 failure 'batch #7' batch)
+  grep -q 'pulls/7/files' api-calls
+  grep -q 'invalid proof' work_1/reason.txt
 )
