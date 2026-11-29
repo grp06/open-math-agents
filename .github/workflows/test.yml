@@ -86,7 +86,7 @@ jobs:
   fallback:
     # A miss releases its runner. The usual worker uses the current census after it
     # succeeds. Once the early worker starts, only it can publish this shard.
-    name: check (0)
+    name: check (${{ matrix.shard }})
     needs: [census, early]
     if: ${{ always() && !cancelled() && needs.census.result == 'success' && needs.early.outputs.started != 'yes' }}
     runs-on: ubuntu-latest
