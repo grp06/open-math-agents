@@ -1,0 +1,34 @@
+name: Compare trusted lint and merger capacity
+on:
+  push:
+    branches: [benchmark/catalog-worker-capacity]
+permissions:
+  contents: read
+jobs:
+  replay:
+    if: github.repository == 'grp06/open-math-agents'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {slots: 32, index: 0}
+          - {slots: 24, index: 1}
+          - {slots: 32, index: 1}
+          - {slots: 40, index: 1}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Replay one production cohort against a disposable Git remote
+        env:
+          COHORT: distributed
+          TRIAL_SLOTS: ${{ matrix.slots }}
+          INDEX: ${{ matrix.index }}
+        run: python3 -B diagnostics/bench_dispatch.py "$INDEX" results
+      - uses: actions/upload-artifact@v4
+        with:
+          name: capacity-${{ matrix.slots }}-${{ matrix.index }}
+          path: results
+          if-no-files-found: error

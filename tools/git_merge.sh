@@ -87,7 +87,7 @@ MAXCHAIN=${OMA_MAX_CHAIN:-60}
 
 # The leader, holding the main lock: every live request in the spool (oldest first, at most MAXCHAIN) in one push.
 lead() {
-  local TRY REQS R P H F M PID B64 SRC MAIN TIP C TREE CHANGES RES OUT HEADS N=0 IDX="$PWD/gm_index_lead"
+  local TRY REQS R P H F M PID B64 SRC MAIN TIP C TREE CHANGES RES OUT HEADS INDEX_TIP N=0 IDX="$PWD/gm_index_lead"
   find "$Q/res" -type f -mmin +30 -delete 2>/dev/null   # results nobody came back for
   for TRY in 1 2 3 4 5 6 7 8 9 10; do
     REQS=()
@@ -118,6 +118,7 @@ lead() {
     $G fetch -q --no-tags --depth 1 origin "+refs/heads/main:refs/oma/main" "${HEADS[@]}" 2>/dev/null \
       || $G fetch -q --no-tags --depth 1 origin "+refs/heads/main:refs/oma/main" || { sleep 5; continue; }
     MAIN=$($G rev-parse refs/oma/main); TIP=$MAIN; T1=$(date +%s.%N)
+    INDEX_TIP=""
     : > gm_results
     for R in "${REQS[@]}"; do
       IFS=$'\t' read -r P H F M PID B64 SRC < "$Q/req/$R"
@@ -128,14 +129,19 @@ lead() {
         read -r RES _ _ < <(python3 -I base/tools/prooflen.py gm_old.lean gm_new.lean)
         [ "$RES" = shorter ] || { printf '%s\tRULE\tnot shorter than the proof on main\n' "$R" >> gm_results; continue; }
       fi
-      rm -f "$IDX"
-      TREE=$(GIT_INDEX_FILE="$IDX" $G read-tree "$TIP" && GIT_INDEX_FILE="$IDX" $G update-index --add --cacheinfo "100644,$B,$F" && GIT_INDEX_FILE="$IDX" $G write-tree) \
+      if [ "$INDEX_TIP" != "$TIP" ]; then
+        rm -f "$IDX"
+        GIT_INDEX_FILE="$IDX" $G read-tree "$TIP" || { printf '%s\tALONE\t-\n' "$R" >> gm_results; continue; }
+      fi
+      # A partial update or a refused commit must rebuild from TIP for the next request.
+      INDEX_TIP=""
+      TREE=$(GIT_INDEX_FILE="$IDX" $G update-index --add --cacheinfo "100644,$B,$F" && GIT_INDEX_FILE="$IDX" $G write-tree) \
         || { printf '%s\tALONE\t-\n' "$R" >> gm_results; continue; }
       CHANGES=$($G diff-tree -r --name-status "$TIP" "$TREE")
       [ "$CHANGES" = "$(printf 'A\t%s' "$F")" ] || [ "$CHANGES" = "$(printf 'M\t%s' "$F")" ] \
         || { printf '%s\tFAIL\tunexpected change\n' "$R" >> gm_results; continue; }
       C=$(printf '%s' "$B64" | base64 -d | $G "${ID[@]}" commit-tree "$TREE" -p "$TIP" -p "$H") || { printf '%s\tALONE\t-\n' "$R" >> gm_results; continue; }
-      printf '%s\tOK\t%s\n' "$R" "$C" >> gm_results; TIP=$C
+      printf '%s\tOK\t%s\n' "$R" "$C" >> gm_results; TIP=$C; INDEX_TIP=$C
     done
     T2=$(date +%s.%N)
     if [ "$TIP" != "$MAIN" ]; then

@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Only the two serialized remote operations receive the historical network delay.
+# GIT_ALLOW_PROTOCOL=file is inherited by every invocation during the replay.
+case " $* " in
+  *" +refs/heads/main:refs/oma/main "*)
+    count=$(find /tmp/oma-merge-spool/req -maxdepth 1 -type f ! -name '.*' | wc -l)
+    kind=fetch ;;
+  *" push "*" origin "*":refs/heads/main "*)
+    count=$(awk -F '\t' '$2=="OK"{n++}END{print n+0}' gm_results 2>/dev/null || echo 1)
+    kind=push ;;
+  *) exec /usr/bin/git "$@" ;;
+esac
+if ((count <= 1)); then bucket=0
+elif ((count <= 4)); then bucket=1
+elif ((count <= 9)); then bucket=2
+elif ((count <= 19)); then bucket=3
+else bucket=4; fi
+start=$(date +%s.%N)
+/usr/bin/git "$@"; rc=$?
+if ((rc == 0)); then
+  target=$(awk -v row=$((bucket+1)) -v k="$kind" 'NR==row{print (k=="fetch"?$1:$2)}' "$REPLAY_DELAYS")
+  sleep "$(awk -v t="$target" -v start="$start" -v now="$(date +%s.%N)" 'BEGIN{d=t-(now-start);printf "%.4f", (d>0?d:0)}')"
+fi
+exit "$rc"

@@ -15,10 +15,14 @@ Why so strict: Lean can run arbitrary code while it compiles (#eval, macros, ela
 A submission must not be able to touch the CI runner or forge its own verdict, so everything that could
 execute code at compile time is refused outright. Keep the naming rules identical to lib/steps.ts.
 """
+import gzip
+import hashlib
 import json
 import os
 import re
 import sys
+import tempfile
+from pathlib import Path
 
 path, catalog_path = sys.argv[1], sys.argv[2]
 rel = os.path.relpath(path).replace(os.sep, "/")
@@ -36,14 +40,67 @@ _extra_path = os.path.join(os.path.dirname(os.path.abspath(catalog_path)), "extr
 EXTRA = {p["id"]: p for p in json.load(open(_extra_path, encoding="utf-8"))["problems"]} if os.path.exists(_extra_path) else {}
 # The long tail waits for statements too: OEIS / MathOverflow / Math.SE / curated (extra2.json) and the MathOverflow
 # dump (extra3.json.gz). Only their ids matter here.
-_data_dir = os.path.dirname(os.path.abspath(catalog_path))
-if os.path.exists(os.path.join(_data_dir, "extra2.json")):
-    for _r in json.load(open(os.path.join(_data_dir, "extra2.json"), encoding="utf-8"))["rows"]:
-        EXTRA.setdefault(_r[0], {"id": _r[0]})
-if os.path.exists(os.path.join(_data_dir, "extra3.json.gz")):
-    import gzip
-    for _r in json.load(gzip.open(os.path.join(_data_dir, "extra3.json.gz"), "rt", encoding="utf-8"))["rows"]:
-        EXTRA.setdefault(f"mo-{_r[0]}", {"id": f"mo-{_r[0]}"})
+_data_dir = Path(os.path.abspath(catalog_path)).parent
+_extra2 = _data_dir / "extra2.json"
+_extra3 = _data_dir / "extra3.json.gz"
+
+
+def long_tail_ids():
+    if _extra2.exists():
+        with _extra2.open(encoding="utf-8") as source:
+            for row in json.load(source)["rows"]:
+                yield row[0]
+    if _extra3.exists():
+        with gzip.open(_extra3, "rt", encoding="utf-8") as source:
+            for row in json.load(source)["rows"]:
+                yield f"mo-{row[0]}"
+
+
+def cached_long_tail_ids(cache):
+    # The merger gives us a private job-local file. Hash the actual inputs in this
+    # slot; its data checkout can be newer than its tools checkout. Optional files
+    # which disappear must invalidate the index too.
+    keys = []
+    try:
+        for source in (Path(__file__), _extra2, _extra3):
+            try:
+                with source.open("rb") as handle:
+                    digest = hashlib.sha256()
+                    for block in iter(lambda: handle.read(256 * 1024), b""):
+                        digest.update(block)
+                    keys.append(digest.hexdigest())
+            except FileNotFoundError:
+                keys.append("-")
+    except OSError:
+        return long_tail_ids()
+    key = " ".join(keys).encode("ascii")
+    try:
+        stored_key, checksum, payload = cache.read_bytes().split(b"\n", 2)
+        if stored_key == key and hashlib.sha256(payload).hexdigest().encode("ascii") == checksum:
+            return json.loads(payload)
+    except (OSError, ValueError):
+        pass
+    ids = list(long_tail_ids())
+    payload = json.dumps(ids, separators=(",", ":")).encode("utf-8")
+    # Concurrent slots may build different snapshots. Each reader checks the key
+    # and sees a complete file; a failed write still uses the authoritative IDs.
+    try:
+        with tempfile.TemporaryDirectory(dir=cache.parent) as scratch:
+            staged = Path(scratch) / "ids"
+            staged.write_bytes(b"\n".join((key, hashlib.sha256(payload).hexdigest().encode("ascii"), payload)))
+            os.replace(staged, cache)
+    except OSError:
+        pass
+    return ids
+
+
+if len(sys.argv) == 5 and sys.argv[3] == "--id-cache":
+    _ids = cached_long_tail_ids(Path(sys.argv[4]))
+else:
+    _ids = long_tail_ids()
+for _id in _ids:
+    EXTRA.setdefault(_id, {"id": _id})
+
 STEP_RE = re.compile(r"^(.+)\.R(\d{1,2})\.H([1-4])$")
 
 

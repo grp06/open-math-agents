@@ -4,6 +4,7 @@ from collections import Counter
 import gzip
 import json
 import os
+import shutil
 from pathlib import Path
 import subprocess
 import sys
@@ -12,7 +13,7 @@ import threading
 import time
 
 SOURCE = Path(__file__).resolve().parents[1]
-KIT = SOURCE / "replay-kit"
+KIT = SOURCE
 sys.path.insert(0, str(KIT / "diagnostics/replay"))
 from run import Replay, TERMINAL, git, hydrate
 
@@ -63,7 +64,12 @@ def benchmark(flag, dest):
             (root / "inputs" / f"{e['pr']}.{e['head']}").write_text(json.dumps(e))
         (root / "queue.tsv").write_text("\n".join(fixture["queue"]) + "\n")
         mirror = hydrate(KIT, fixture, root)
-        replay = Replay(fixture, root, mirror, "reference", 32, 1)
+        slots = int(os.environ["TRIAL_SLOTS"])
+        replay = Replay(fixture, root, mirror, "reference", slots, 1)
+        for name in ("lint.py", "git_merge.sh"):
+            shutil.copy2(SOURCE / "tools" / name, replay.trusted / "tools" / name)
+        if flag:
+            replay.env["REPLAY_LINT_IDS"] = str(root / "catalog-ids")
         start = time.monotonic()
         (root / "config.json").write_text(json.dumps(dict(start=start, env=replay.env)))
         subprocess.run(
@@ -95,6 +101,7 @@ def benchmark(flag, dest):
                 raise ValueError("wrong merge parent")
             merges[commit]["merge_order"] = order
         summary = dict(
+            slots=slots,
             flag=flag,
             runtime=max(r["finished"] for r in rows),
             tree=git(mirror, "rev-parse", "main^{tree}").decode().strip(),
