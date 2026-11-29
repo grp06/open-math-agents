@@ -78,7 +78,8 @@ sandbox() {  # $1 work dir
   cp -a "$OMA_FC/.lake/build" "$FW/.lake/build"
   # Memory cap per check (a cgroup through systemd-run, where sudo allows it): one heavy proof is killed alone instead
   # of the whole runner (shards died with "The runner has received a shutdown signal", exit 143). Exit 137 = the cap.
-  local CAP=()
+  local CAP=() check_args=()
+  if [[ -f "$W/mathlib-statement" ]]; then check_args+=(--mathlib-statement); fi
   if [ -n "${CHECK_MEM:-}" ] && sudo -n true 2>/dev/null && command -v systemd-run > /dev/null; then
     CAP=(sudo -n systemd-run --quiet --scope -p "MemoryMax=$CHECK_MEM" -p MemorySwapMax=0 --uid="$(id -u)" --gid="$(id -g)" --)
     # probed once per job: if the runner cannot make the scope, checks run uncapped as before (never all faults)
@@ -100,7 +101,7 @@ sandbox() {  # $1 work dir
     --ro-bind "$W/root" /work/root --bind "$W/out" /work/out --chdir /work/root \
     --setenv PATH "$ELAN_HOME/bin:/usr/bin:/bin" --setenv HOME /tmp --setenv LANG C.UTF-8 \
     --setenv ELAN_HOME "$ELAN_HOME" --setenv OMA_FC "$OMA_FC" \
-    bash tools/check.sh "$F" /work/out/verdict.json > "$W/sandbox.log" 2>&1
+    bash tools/check.sh "$F" /work/out/verdict.json "${check_args[@]}" > "$W/sandbox.log" 2>&1
   RC=$?
   if [ -s "$W/out/verdict.json" ]; then cp "$W/out/verdict.json" "$W/verdict.json"
   elif [ "$RC" = 137 ] && [ "${#CAP[@]}" -gt 0 ]; then printf '{"verdict":"fault","reason":"checker produced no verdict: out of memory (over %s)"}' "$CHECK_MEM" > "$W/verdict.json"
@@ -323,9 +324,21 @@ extra_lane_ready() {
     df -Pk "$BC" | awk 'NR==2 {free=$4} END {exit !(free >= 2*1024*1024)}'
 }
 
+# Only a named first-attempt shard can try the shorter setup. Solo retries
+# and manual checks always start with freshly prepared ordinary libraries.
+read_statement_setup() {
+  STATEMENT_UNTIL=0
+  local run shard until rest
+  [[ $SHARDS == 64 && ${GITHUB_RUN_ATTEMPT:-} == 1 && ${GITHUB_RUN_ID:-} =~ ^[1-9][0-9]*$ ]] || return 0
+  if read -r run shard until rest < <(git -C "$WS" show HEAD:.github/batch-statement-setup 2>/dev/null) &&
+      [[ $run == "$GITHUB_RUN_ID" && $shard == "$SHARD" && -z $rest && $until =~ ^[1-9][0-9]{9}$ ]]; then
+    STATEMENT_UNTIL=$until
+  fi
+}
+
 worker() {
   declare -A LANE_ITEM=() LANE_PID=() LANE_T0=()
-  local LAST_MAIN=0 LAST_REFS=0 EXTRA_UNTIL=0 L PICKS=0 active occupied
+  local LAST_MAIN=0 LAST_REFS=0 EXTRA_UNTIL=0 STATEMENT_UNTIL=0 L PICKS=0 active occupied
   local -a SOLO=()
   local -A SHARED_EXTRA=()
   touch "$BC/meta.tsv" "$BC/rej.tsv"
@@ -333,7 +346,7 @@ worker() {
   busy() { local n=0 l; for l in "${!LANE_PID[@]}"; do n=$((n + 1)); done; echo "$n"; }
   finish() {  # $1 lane: its check ended
     local L="$1" P H M W="$BC/w$1"; read -r P H M <<< "${LANE_ITEM[$1]}"
-    if { [[ -n ${SHARED_EXTRA[$L]:-} ]] && ! jq -e '.verdict == "accepted"' "$W/verdict.json" >/dev/null 2>&1; } ||
+    if { [[ -n ${SHARED_EXTRA[$L]:-} || -f "$W/mathlib-statement" ]] && ! jq -e '.verdict == "accepted"' "$W/verdict.json" >/dev/null 2>&1; } ||
         { (( LANES > 1 )) && contended "$W"; }; then
       SOLO+=("$P $H $M")
       log "#$P ${H:0:10}: checking again alone at the ordinary memory limit"
@@ -368,9 +381,9 @@ worker() {
     fi
     # main as it is now, at most every 2 minutes, only while no check is being prepared (they read it)
     if [ $(( NOW - LAST_MAIN )) -ge 120 ]; then
-      EXTRA_UNTIL=0
+      EXTRA_UNTIL=0; STATEMENT_UNTIL=0
       if git -C "$WS" fetch -q --depth 1 origin main 2>/dev/null && git -C "$WS" checkout -q -f FETCH_HEAD 2>/dev/null; then
-        LAST_MAIN=$NOW; read_extra_lane
+        LAST_MAIN=$NOW; read_extra_lane; read_statement_setup
       fi
     fi
     # open pull requests (GitHub keeps refs/pull/<n>/merge only while a pull request is open and mergeable), at most
@@ -397,6 +410,9 @@ worker() {
     fi
     if (( limit > LANES )) && ! extra_lane_ready "$(date -u +%s)"; then
       unset "LANE_ITEM[$L]" "LANE_T0[$L]"; continue
+    fi
+    if (( ${EPOCHSECONDS:-$(date -u +%s)} < STATEMENT_UNTIL )) && [[ $(< "$BC/w$L/file") == statements/* ]]; then
+      touch "$BC/w$L/mathlib-statement" && log "#$P trying Mathlib-only statement setup"
     fi
     if (( L == 3 && LANES == 2 )); then
       for active in "${!LANE_PID[@]}" "$L"; do SHARED_EXTRA[$active]=1; done

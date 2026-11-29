@@ -4,10 +4,9 @@ cd "$WS"
 fixture="$GITHUB_WORKSPACE/fixture"
 sed '/^case "\$CMD" in/,$d' tools/batch_check.sh > "$RUNNER_TEMP/statement-functions.sh"
 source "$RUNNER_TEMP/statement-functions.sh"
-# Pass only the opt-in argument to the isolated checker in the trial arm.
-declare -f sandbox | sed -e '1s/^sandbox /statement_trial /' -e 's|/work/out/verdict.json >|/work/out/verdict.json --mathlib-statement >|' > "$RUNNER_TEMP/statement-trial.sh"
-grep -q -- '--mathlib-statement' "$RUNNER_TEMP/statement-trial.sh"
-source "$RUNNER_TEMP/statement-trial.sh"
+# Exercise the candidate sandbox entry point exactly as it runs on the selected batch worker.
+sed '/^case "\$CMD" in/,$d' "$fixture/tools/batch_check.sh" > "$RUNNER_TEMP/pilot-functions.sh"
+source "$RUNNER_TEMP/pilot-functions.sh"
 row=0
 while IFS=$'\t' read -r pr path blob; do
   ((row+=1))
@@ -19,6 +18,7 @@ while IFS=$'\t' read -r pr path blob; do
     mkdir -p "$w/root" "$w/out"
     cp -al "$WS/tools" "$WS/data" "$WS/reductions" "$WS/statements" "$w/root/"
     if [[ $arm == trial ]]; then
+      touch "$w/mathlib-statement"
       rm "$w/root/tools/check.sh"
       cp "$fixture/tools/check.sh" "$w/root/tools/check.sh"
     fi
@@ -31,7 +31,7 @@ while IFS=$'\t' read -r pr path blob; do
     start=$(date +%s%N)
     # The production harness collects an ordinary nonzero Lean exit in verdict.json.
     set +e
-    if [[ $arm == trial ]]; then statement_trial "$w"; else sandbox "$w"; fi
+    sandbox "$w"
     rc=$?
     set -e
     (( rc == 0 ))
