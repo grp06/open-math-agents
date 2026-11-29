@@ -47,7 +47,9 @@ while IFS=$'\t' read -r AID NAME RID; do
   fi
   printf '%s\t%s\n' "$AID" "$(cat "$D/runs/$RID")" > "$D/cur.$NAME"
 done < "$D/newest.tsv"
-ls "$D"/cur.bv-* >/dev/null 2>&1 || exit 0
+if ! compgen -G "$D/cur.bv-*" >/dev/null && [[ ! -s "$ROOT/restored-queue.tsv" || ! -f "$ROOT/base/.github/merger-batch-recovery" ]]; then
+  exit 0
+fi
 # open pull requests and their heads (git, no API): a verdict for a closed pull request or an older head is dropped
 git ls-remote "https://github.com/$REPO" 'refs/pull/*/head' 'refs/pull/*/merge' > "$D/refs.txt" 2>/dev/null || : > "$D/refs.txt"
 python3 -I - "$D" "$ROOT" "${FLOOR:-0}" "${START:-0}" <<'PY'
@@ -78,17 +80,34 @@ for line in open(os.path.join(d, "refs.txt")):
     if m:
         (head if m.group(3) == "head" else merge)[int(m.group(2))] = m.group(1)
 check_refs = bool(head)
-for cur in sorted(glob.glob(os.path.join(d, "cur.bv-*"))):
-    aid, url = open(cur).read().strip().split("\t", 1)
+queued = set()
+
+def sources():
+    for cur in sorted(glob.glob(os.path.join(d, "cur.bv-*"))):
+        aid, url = open(cur).read().strip().split("\t", 1)
+        yield Path(d) / "art" / (aid + ".jsonl"), url, None
+    # Historical results are restricted to the exact original row of a cold
+    # checkpoint, an explicitly selected run and a positive current head listing.
+    if check_refs and os.path.isfile(os.path.join(root, "base/.github/merger-batch-recovery")):
+        import subprocess, zipfile
+        sys.path.insert(0, os.path.join(root, "base/tools"))
+        try:
+            from batch_handover import historical_sources
+            queued.update((Path(root) / "queue.tsv").read_text().splitlines())
+            yield from historical_sources(Path(root), os.environ["REPO"], floor, head, merge)
+        except (ImportError, OSError, ValueError, KeyError, TypeError, zipfile.BadZipFile, subprocess.SubprocessError) as error:
+            print(f"batch: historical read deferred ({error})", file=sys.stderr)
+
+for file, url, requested in sources():
     if not re.fullmatch(r"https://github\.com/[\w.-]+/[\w.-]+/actions/runs/\d+", url):
         continue
-    for line in open(os.path.join(d, "art", aid + ".jsonl"), encoding="utf-8"):
+    for line in open(file, encoding="utf-8"):
         try:
             v = json.loads(line)
             pr, h, t, verdict = int(v["pr"]), str(v["head"]), int(v["t"]), v["verdict"]
         except Exception:
             continue
-        if not re.fullmatch(r"[0-9a-f]{40}", h) or verdict not in ("accepted", "rejected", "fault") or t < floor:
+        if not re.fullmatch(r"[0-9a-f]{40}", h) or verdict not in ("accepted", "rejected", "fault") or (t < floor and requested is None):
             continue
         if check_refs and head.get(pr) != h:
             continue   # updated since: nothing to say about this head
@@ -101,18 +120,27 @@ for cur in sorted(glob.glob(os.path.join(d, "cur.bv-*"))):
             vid += "-r%d" % t
         if os.path.exists(os.path.join(root, "done", vid + ".3")):
             continue
+        try:
+            when = datetime.datetime.fromtimestamp(t, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        except (OverflowError, OSError, ValueError):
+            continue
+        row = "\t".join([vid, h, "3", f"{url}#pr-{pr}-{h[:12]}", when, "success" if verdict == "accepted" else "failure",
+                         f"batch #{pr}", "batch"])
+        if requested is not None and row not in requested:
+            continue
         w = batch / vid
         w.mkdir(parents=True, exist_ok=True)
         verdict_data = {k: v.get(k) for k in ("verdict", "reason", "problem", "kind", "polarity")}
+        payload = json.dumps(verdict_data).encode()
+        if requested is not None and (w / "verdict.json").exists() and (w / "verdict.json").read_bytes() != payload:
+            continue
         publish(w / "pr.txt", f"{pr}\n".encode())
-        publish(w / "verdict.json", json.dumps(verdict_data).encode())
+        publish(w / "verdict.json", payload)
+        if requested is not None and row in queued:
+            continue  # the dispatcher already holds the restored row; it only needed the files
         # A restored queue row can still need these files. Suppress a new row
         # only after hydration and only for the same receipt verdict() checks.
         if os.path.isfile(os.path.join(root, "done", f"pr.{pr}.{h}")):
             continue
-        when = datetime.datetime.fromtimestamp(t, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-        # attempt 3: a fault (published after 3 failed checks) is never answered by re-running the batch run.
-        # The url names the pull request and head, so an earlier verdict of the same run for another head of the same
-        # pull request is not taken for this one by the merger's "already reported" check.
-        print("\t".join([vid, h, "3", "%s#pr-%d-%s" % (url, pr, h[:12]), when, "success" if verdict == "accepted" else "failure", "batch #%d" % pr, "batch"]))
+        print(row)
 PY

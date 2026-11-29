@@ -3,6 +3,7 @@
 set -euo pipefail
 repo=$(cd "$(dirname "$0")/.." && pwd)
 python3 -I "$repo/tests/test_batch_artifacts.py"
+python3 -I "$repo/tests/test_batch_handover.py"
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 export FIXTURE=$scratch REPO=fixture/repo MAX_SHARDS=0

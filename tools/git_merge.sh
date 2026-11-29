@@ -283,10 +283,43 @@ log_individual_fallback() {
     "$(date -u +%H:%M:%S)" "$1" "${#REQS[@]}" "$slot" "$BUILDER" "$2" >> "$log" || :
 }
 
+# A transport failure can arrive before or after the receiver updates main.
+# Under the writer lock, confirm this exact chain or retry that same chain once.
+# A different main or submitted head always takes the usual fallback.
+recover_group_transport() {
+  local policy="${GITHUB_WORKSPACE:-}/base/.github/merger-transport-retry"
+  local slot="${PWD##*/work_}" mode limit expiry extra request pr head rest lookup live
+  local -a refs=(refs/heads/main) pins=()
+  [[ -n ${GITHUB_WORKSPACE:-} && $BUILDER == filtered && $slot =~ ^[1-9][0-9]*$ && -r $policy ]] || return 1
+  read -r mode limit expiry extra < "$policy" || return 1
+  [[ $mode == use && -z $extra && $limit =~ ^[1-9][0-9]?$ && $expiry =~ ^[1-9][0-9]{9}$ ]] &&
+    (( slot <= limit && ${EPOCHSECONDS:-$(date -u +%s)} < expiry )) || return 1
+  case "$OUT" in *"403"*|*"remote rejected"*|*"unpack failed"*|*"non-fast-forward"*|*"protected branch"*) return 1 ;; esac
+  case "$OUT" in *"RPC failed"*|*"hung up unexpectedly"*|*"timed out"*) ;; *) return 1 ;; esac
+  for request in "${REQS[@]}"; do
+    IFS=$'\t' read -r pr head rest < "$Q/req/$request" || return 1
+    [[ $pr =~ ^[1-9][0-9]*$ && $head =~ ^[0-9a-f]{40}$ ]] || return 1
+    refs+=("refs/pull/$pr/head"); pins+=("$head"$'\t'"refs/pull/$pr/head")
+  done
+  lookup=$(timeout 6 $G ls-remote --refs origin "${refs[@]}") || return 1
+  live=$(awk -F'\t' '$2 == "refs/heads/main" {print $1}' <<< "$lookup")
+  if [[ $live == "$TIP" ]]; then transfer_note=" confirmed-push"; return 0; fi
+  [[ $live == "$MAIN" ]] || return 1
+  for head in "${pins[@]}"; do grep -Fqx -- "$head" <<< "$lookup" || return 1; done
+  # Never rebuild or force: even a delayed first push and this retry can only
+  # publish one set of commits. Recheck main if the second reply is lost too.
+  if timeout 15 env "${push_env[@]}" $G "${push_context[@]}" -c push.negotiate=true push -q origin "$TIP:refs/heads/main" >/dev/null 2>&1; then
+    transfer_note=" retried-push"; return 0
+  fi
+  lookup=$(timeout 6 $G ls-remote --refs origin refs/heads/main) || return 1
+  [[ $lookup == "$TIP"$'\t'refs/heads/main ]] || return 1
+  transfer_note=" confirmed-push"
+}
+
 # The leader, holding the main lock: every live request in the spool (oldest first, at most MAXCHAIN) in one push.
 lead() {
   local TRY REQS R P H F M PID B64 SRC MAIN TIP C TREE CHANGES RES OUT HEADS INDEX_TIP BUILDER N=0 IDX="$PWD/gm_index_lead"
-  local stage="$PWD/gm-filtered.git" transfer_note="" complete_objects=0 individual reason
+  local stage="$PWD/gm-filtered.git" transfer_note="" complete_objects=0 individual reason push_refused
   BUILDER=unprepared
   local -a push_context=() push_env=()
   find "$Q/res" -type f -mmin +30 -delete 2>/dev/null   # results nobody came back for
@@ -306,11 +339,11 @@ lead() {
       if (( complete_objects )); then transfer_note=" pack-retry"; fi
     fi
     T2=$(date +%s.%N)
-    reason=unbuilt-request
+    reason=unbuilt-request; push_refused=0
     if [ "$TIP" != "$MAIN" ]; then
       # push.negotiate: find what GitHub already has through the fetch protocol, which sees refs/pull/*, so the heads'
       # trees and blobs (already on GitHub) are not sent again; without it a chain of ten merges uploaded ten trees
-      if OUT=$(env "${push_env[@]}" $G "${push_context[@]}" -c push.negotiate=true push -q origin "$TIP:refs/heads/main" 2>&1); then
+      if OUT=$(env "${push_env[@]}" $G "${push_context[@]}" -c push.negotiate=true push -q origin "$TIP:refs/heads/main" 2>&1) || recover_group_transport; then
         N=$(grep -c $'\tOK\t' gm_results)
         echo "group commit: $N merges in one push ($TIP) fetch=$(echo "$T1 - $T0" | bc)s build=$(echo "$T2 - $T1" | bc)s push=$(echo "$(date +%s.%N) - $T2" | bc)s builder=$BUILDER$transfer_note" >&2
       elif [[ ( $BUILDER == filtered || $BUILDER == slots ) && $OUT == *"from promisor remote"* && $OUT == *"unpack failed"* ]]; then
@@ -330,11 +363,12 @@ lead() {
           *) reason=other-refusal ;;
         esac
         echo "group push refused: ${OUT:0:200}" >&2
-        sed -i $'s/\tOK\t.*/\tALONE\t-/' gm_results   # every slot merges alone (and may fall back to one parent)
+        push_refused=1
       fi
     fi
     individual=0
     while IFS=$'\t' read -r R S X; do
+      if (( push_refused )) && [[ $S == OK ]]; then S=ALONE; X=-; fi
       [[ $S != ALONE ]] || individual=$((individual + 1))
       printf '%s\t%s\n' "$S" "$X" > "$Q/res/.$R"; mv "$Q/res/.$R" "$Q/res/$R"; rm -f "$Q/req/$R"
     done < gm_results
