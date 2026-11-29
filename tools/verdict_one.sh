@@ -61,10 +61,44 @@ mapfile -t D < decision.txt
 VERDICT="${D[0]}"; FPATH="${D[1]}"; KIND="${D[2]}"; POL="${D[3]}"; REASON="${D[4]}"; MODE="${D[5]:-new}"
 [ "$VERDICT" = "stale" ] && { echo "skip: stale (head moved)"; exit 0; }
 PID="$(basename "$FPATH" .lean)"
-if [[ -n ${OMA_ORDER_TICKET:-} && "$VERDICT" = accepted ]]; then
-  printf '%s\n' "$FPATH" > "$OMA_ORDER_TICKET.path.tmp"
-  mv "$OMA_ORDER_TICKET.path.tmp" "$OMA_ORDER_TICKET.path"
+if [[ -n ${OMA_ORDER_TICKET:-} && ${OMA_ORDER_MODE:-off} != off ]]; then
+  # Publish only the path from the existing trusted one-file and head checks.
+  # A rejected submission cannot write to main; let other writers proceed.
+  ORDER_PATH=none
+  [[ "$VERDICT" = accepted ]] && ORDER_PATH="$FPATH"
+  if ! { printf '%s\n' "$ORDER_PATH" > "$OMA_ORDER_TICKET.path.tmp" && mv "$OMA_ORDER_TICKET.path.tmp" "$OMA_ORDER_TICKET.path"; }; then
+    [[ "$OMA_ORDER_MODE" = observe ]] || exit 1
+    tick orderunavailable
+  fi
 fi
+# The merger runs this script from work_<slot>. Its shared base is refreshed from main;
+# changing the rollout limit there takes effect without restarting the dispatcher.
+trusted_lint() {
+  local output="${RELINT:-/tmp/relint.json}" mode="" limit="" slot="${PWD##*/work_}"
+  local control="${GITHUB_WORKSPACE:-}/base/.github/merger-lint-catalog"
+  local rc=0 trial_rc=0
+  if [[ -n "${GITHUB_WORKSPACE:-}" && -n "${RUNNER_TEMP:-}" && "$slot" =~ ^[1-9][0-9]*$ && -r "$control" ]]; then
+    read -r mode limit < "$control" || mode=""
+  fi
+  if ! [[ "$limit" =~ ^[1-9][0-9]*$ ]] || (( slot > limit )); then mode=""; fi
+  if [ "$mode" = use ]; then
+    (cd base && python3 -I tools/lint.py "$FPATH" data/catalog.json --id-cache "$RUNNER_TEMP/oma-lint-ids") > "$output" || rc=$?
+    if jq -e --argjson rc "$rc" '(.ok == true and $rc == 0) or (.ok == false and $rc == 1)' "$output" >/dev/null; then
+      tick indexed; return "$rc"
+    fi
+    tick indexfallback; rc=0
+  fi
+  (cd base && python3 -I tools/lint.py "$FPATH" data/catalog.json) > "$output" || rc=$?
+  if [ "$mode" = shadow ]; then
+    (cd base && python3 -I tools/lint.py "$FPATH" data/catalog.json --id-cache "$RUNNER_TEMP/oma-lint-ids") > trial-lint.json || trial_rc=$?
+    if [ "$rc" = "$trial_rc" ] && [ -s "$output" ] && cmp -s "$output" trial-lint.json; then
+      tick indexmatch
+    else
+      tick indexmismatch
+    fi
+  fi
+  return "$rc"
+}
 # Defence in depth: re-run the linter from main (trusted code) on the exact file at the checked commit.
 # Its verdict on kind and polarity replaces whatever the untrusted artifact claimed.
 tick decide
@@ -92,7 +126,7 @@ if [ "$VERDICT" = "accepted" ]; then
   fi
 tick lintprep
   if [ "$VERDICT" != accepted ]; then :
-  elif ! (cd base && python3 -I tools/lint.py "$FPATH" data/catalog.json > "${RELINT:-/tmp/relint.json}"); then
+  elif ! trusted_lint; then
     VERDICT=rejected; REASON="lint (trusted re-check): $(python3 -I -c 'import json,os;print("; ".join(json.load(open(os.environ.get("RELINT","/tmp/relint.json")))["errors"]))')"
   else
     POL=$(python3 -I -c 'import json,os;print(json.load(open(os.environ.get("RELINT","/tmp/relint.json")))["polarity"])')
@@ -102,8 +136,19 @@ fi
 tick lint
 case "$VERDICT" in
   accepted)
-    if [[ -n ${OMA_ORDER_TICKET:-} ]]; then
-      python3 -I base/tools/wait_merger_turn.py "$OMA_ORDER_TICKET" "$FPATH"
+    if [[ -n ${OMA_ORDER_TICKET:-} && ${OMA_ORDER_MODE:-off} != off ]]; then
+      tick orderstart
+      if ORDER_RESULT=$(python3 -I base/tools/merger_turn.py "$OMA_ORDER_MODE" "$OMA_ORDER_TICKET" "$FPATH"); then
+        tick "order$ORDER_RESULT"
+        if [[ "$OMA_ORDER_MODE" != observe && "$ORDER_RESULT" != clear && -n ${GITHUB_WORKSPACE:-} ]]; then
+          HOLD="$GITHUB_WORKSPACE/base/tools/merger_hold.txt"
+          if [[ -s "$HOLD" ]] && grep -qx "$PR" <(sed 's/#.*//; s/[^0-9]//g' "$HOLD"); then
+            touch order_hold.flag; echo "held before merge"; exit 0
+          fi
+        fi
+      elif [[ "$OMA_ORDER_MODE" = observe ]]; then tick orderunavailable
+      else exit 1
+      fi
     fi
     # Everything Lean accepts is merged and credited at once (no human gate). A proof of an open problem shows
     # on the site as "proof accepted, statement being verified" until its formal statement is checked against

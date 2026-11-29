@@ -197,7 +197,7 @@ class Replay:
         if not decision["ok"]:return dict(row,outcome="lint_rejected")
         if ticket:
             began=time.monotonic()
-            command([sys.executable,"-I",HERE.parents[1]/"tools/wait_merger_turn.py",ticket,e["path"]])
+            command([sys.executable,"-I",HERE.parents[1]/"tools/merger_turn.py",os.environ["OMA_ORDER_MODE"],ticket,e["path"]])
             row["order_wait"]=time.monotonic()-began
         # Execute the actual per-path locks, duplicate/length checks, checked
         # tree construction, serialized group push and retry logic.

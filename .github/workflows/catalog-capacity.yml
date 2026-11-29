@@ -1,7 +1,7 @@
 name: Compare trusted lint and merger capacity
 on:
   push:
-    branches: [benchmark/ordered-writer-trial]
+    branches: [benchmark/review-admission-release]
 permissions:
   contents: read
 jobs:
@@ -13,23 +13,25 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {slots: 32, index: 0, serial: 0, trial: ordered-base, cohort: contested}
-          - {slots: 32, index: 1, serial: 1, trial: ordered-fast32, cohort: contested}
-          - {slots: 40, index: 1, serial: 1, trial: ordered-fast40, cohort: contested}
-          - {slots: 32, index: 1, serial: 1, trial: ordered-distributed32, cohort: distributed}
+          - {slots: 32, mode: "off", index: 0, trial: baseline-contested, cohort: contested}
+          - {slots: 32, mode: use, index: 0, trial: active-contested, cohort: contested}
+          - {slots: 32, mode: "off", index: 0, trial: baseline-distributed, cohort: distributed}
+          - {slots: 32, mode: use, index: 0, trial: active-distributed, cohort: distributed}
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Review ordering and checkpoint recovery
+        run: bash tests/test_merger_order.sh && bash tests/test_merger_pick.sh
       - name: Replay one production cohort against a disposable Git remote
         env:
           COHORT: ${{ matrix.cohort }}
-          TRIAL_SERIAL: ${{ matrix.serial }}
+          TRIAL_MODE: ${{ matrix.mode }}
           TRIAL_SLOTS: ${{ matrix.slots }}
           INDEX: ${{ matrix.index }}
         run: python3 -B diagnostics/bench_dispatch.py "$INDEX" results
       - uses: actions/upload-artifact@v4
         with:
-          name: contested-${{ matrix.trial }}
+          name: release-${{ matrix.trial }}
           path: results
           if-no-files-found: error

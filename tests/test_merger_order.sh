@@ -6,15 +6,16 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 source "$root/tools/merger_order.sh"
 ORDER_DIR=$(mktemp -d); ORDER_SEQ=0
 trap 'rm -rf "$ORDER_DIR"' EXIT
-reserve_merger_turn
+ORDER_ROWS="$ORDER_DIR/rows"; mkdir "$ORDER_ROWS"
+reserve_merger_turn "fixture" 1.1
 first=$OMA_ORDER_TICKET
 verdict() { read -r _ < "$ORDER_DIR/release"; }
 mkfifo "$ORDER_DIR/release"
-ordered_verdict & owner=$!
+OMA_ORDER_MODE=use; ordered_verdict 1 fake 1 & owner=$!
 exec {ORDER_FD}>&-
-reserve_merger_turn
+reserve_merger_turn "fixture" 2.1
 second=$OMA_ORDER_TICKET
-wait_for_turn() { python3 -I "$root/tools/wait_merger_turn.py" "$second" "$1"; }
+wait_for_turn() { python3 -I "$root/tools/merger_turn.py" use "$second" "$1"; }
 wait_for_turn proofs/other.lean & independent=$!
 wait_for_turn proofs/one.lean & competing=$!
 sleep 0.3
@@ -29,4 +30,40 @@ kill -0 "$competing"
 kill -KILL "$owner"; wait "$owner" 2>/dev/null || true
 await_exit "$competing"
 exec {ORDER_FD}>&-
-echo 'Verified path discovery, unrelated progress, and recovery after a killed worker.'
+# Check the actual control reader through a warm transition and expiry.
+ROOT=$ORDER_DIR; mkdir -p "$ROOT/base/.github" "$ROOT/done" "$ROOT/spool"
+NOW=1900000000; declare -A SPID=() SLOT_TICKET=()
+control="$ROOT/base/.github/merger-review-order"
+review_order_mode; [[ $OMA_ORDER_MODE = off ]]
+echo 'use nonsense' > "$control"; review_order_mode; [[ $OMA_ORDER_MODE = off ]]
+echo observe > "$control"; review_order_mode; [[ $OMA_ORDER_MODE = observe ]]
+echo 'use 1900000030' > "$control"; SPID[1]=$$
+review_order_mode; [[ $OMA_ORDER_MODE = observe ]]
+SLOT_TICKET[1]=$first; review_order_mode; [[ $OMA_ORDER_MODE = use ]]
+NOW=1900000030; review_order_mode; [[ $OMA_ORDER_MODE = off ]]
+declare -A SLOT_FAST=([1]=1)
+finish_trial_mode; [[ $OMA_ORDER_MODE = settle ]]
+unset 'SLOT_FAST[1]'; review_order_mode; finish_trial_mode; [[ $OMA_ORDER_MODE = off ]]
+
+# Recover the confirmed and provisional markers from an interrupted snapshot.
+ORDER_ROWS="$ROOT/review-rows"; mkdir "$ORDER_ROWS" "$ROOT/snapshot"
+head=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+row=$(printf '%s\t%s\t1\tlink\twhen\tsuccess\tcheck-proof #12' 123 "$head")
+echo "$row" > "$ORDER_ROWS/123.1"; printf '123.1\nother.1\n' > "$ROOT/snapshot/done.list"
+echo another > "$ROOT/snapshot/queue.tsv"
+python3 -I "$root/tools/merger_turn.py" checkpoint "$ORDER_ROWS" "$ROOT/snapshot"
+[[ $(head -1 "$ROOT/snapshot/queue.tsv") = "$row" && $(cat "$ROOT/snapshot/done.list") = other.1 ]]
+python3 -I "$root/tools/merger_turn.py" checkpoint "$ORDER_ROWS" "$ROOT/snapshot"
+[[ $(wc -l < "$ROOT/snapshot/queue.tsv") -eq 2 ]]
+touch "$ROOT/done/123.1"; touch -t 202001010000 "$ORDER_ROWS/123.1"
+now=$(date +%s)
+python3 -I "$root/tools/merger_turn.py" recover "$ROOT" "$now" 123.1
+[[ -f "$ROOT/done/123.1" ]]
+python3 -I "$root/tools/merger_turn.py" recover "$ROOT" "$now"
+[[ ! -e "$ROOT/done/123.1" && $(cat "$ROOT"/spool/c.*) = "$row" && -s "$ORDER_ROWS/123.1" ]]
+python3 -I "$root/tools/merger_turn.py" recover "$ROOT" "$now"
+[[ $(ls "$ROOT"/spool/c.* | wc -l) -eq 1 ]]
+touch "$ROOT/done/pr.12.$head"
+python3 -I "$root/tools/merger_turn.py" recover "$ROOT" "$now"
+[[ ! -e "$ORDER_ROWS/123.1" ]]
+echo 'Verified ordering, observation, trial expiry, and recovery of an interrupted review.'
