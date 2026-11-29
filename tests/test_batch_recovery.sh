@@ -2,6 +2,7 @@
 # Drive the batch census and shard selector with one lost receipt and one delivered verdict.
 set -euo pipefail
 repo=$(cd "$(dirname "$0")/.." && pwd)
+python3 -I "$repo/tests/test_batch_artifacts.py"
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 export FIXTURE=$scratch REPO=fixture/repo MAX_SHARDS=0
@@ -170,4 +171,51 @@ echo 'Only the lost decision was checked again, and the new receipt drained it.'
   [[ $(git -C "$WS" rev-parse refs/oma/m/10) = "$merged" && $(git -C "$WS" rev-parse refs/oma/m/11) = "$merged" ]]
   [[ $(cat "$BC/new_m.txt") = "$merged" ]]
   cut -f1,2,4,5,6 "$BC/meta.tsv" > "$BC/actual"; cmp "$BC/expected" "$BC/actual"
+)
+
+# A terminal receipt can precede a batch result for the same revision. A cold
+# runner still hydrates the result for legacy rows restored from its checkpoint.
+(
+  export ROOT="$scratch/batch-reader" START=0 FLOOR=0
+  mkdir -p "$ROOT/bin" "$ROOT/base/tools" "$ROOT/batchv/art" "$ROOT/done"
+  date +%s > "$ROOT/batchv/last_full"
+  cat > "$ROOT/bin/gh" <<'MOCK'
+#!/bin/sh
+case "$2" in
+  *'actions/artifacts?per_page='*) printf '24\tbv-0\t42\n' ;;
+  *'actions/runs/42') echo 'https://github.com/fixture/repo/actions/runs/42' ;;
+  *) exit 1 ;;
+esac
+MOCK
+  printf '#!/bin/sh\ncat "$ROOT/refs"\n' > "$ROOT/bin/git"
+  chmod +x "$ROOT/bin/"*
+  export PATH="$ROOT/bin:$PATH"
+  for n in 10 11 12; do
+    printf '%s\trefs/pull/%s/head\n' "$reviewed" "$n"
+    printf '%s\trefs/pull/%s/merge\n' "$queued" "$n"
+  done > "$ROOT/refs"
+  for n in 10 11 12; do
+    printf '{"pr":%s,"head":"%s","t":1,"verdict":"accepted"}\n' "$n" "$reviewed"
+  done > "$ROOT/batchv/art/24.jsonl"
+  touch "$ROOT/done/pr.10.$reviewed" "$ROOT/done/pr.12.$lost"
+  read_batch() { bash "$repo/tools/batch_verdicts.sh"; }
+  read_batch > "$ROOT/rows"
+  [[ $(cut -f7 "$ROOT/rows") == $'batch #11\nbatch #12' ]]
+  for n in 10 11 12; do
+    dest="$ROOT/batch/b$n-${reviewed:0:12}"
+    [[ $(cat "$dest/pr.txt") == "$n" ]]
+    jq -e '.verdict == "accepted"' "$dest/verdict.json" > /dev/null
+  done
+  [[ ! -e "$ROOT/done/b10-${reviewed:0:12}.3" ]]
+  dest="$ROOT/batch/b11-${reviewed:0:12}"
+  # Hard links expose both a redundant replacement and an in-place partial write.
+  ln "$dest/verdict.json" "$ROOT/old-verdict"
+  read_batch > "$ROOT/repeated"
+  cmp "$ROOT/rows" "$ROOT/repeated"
+  [[ "$dest/verdict.json" -ef "$ROOT/old-verdict" ]]
+  sed 's/"accepted"/"fault"/' "$ROOT/batchv/art/24.jsonl" > "$ROOT/changed"
+  mv "$ROOT/changed" "$ROOT/batchv/art/24.jsonl"
+  read_batch > "$ROOT/rows"
+  jq -e '.verdict == "fault"' "$dest/verdict.json" > /dev/null
+  jq -e '.verdict == "accepted"' "$ROOT/old-verdict" > /dev/null
 )
