@@ -6,7 +6,7 @@
 # Trusted: never runs pull request code. Artifacts are read only from runs of .github/workflows/batch-check.yml on
 # main started by a schedule, a dispatch or a push: an artifact of the same name uploaded by a pull request's run
 # (which runs whatever workflow the pull request brings) is never read.
-# API: one call per pass, one per new artifact, one per new batch run; every 10 minutes one per shard.
+# API: one call per pass, one per new artifact and one per new batch run. Full discovery runs every ten minutes.
 # Needs: ROOT (the merger's directory), REPO, GH_TOKEN, FLOOR (unix time: older verdicts are not this merger's),
 # START (unix time the merger started).
 set -uo pipefail
@@ -14,12 +14,22 @@ D="$ROOT/batchv"; mkdir -p "$D/runs" "$D/art"
 SHARDS=$(sed -n 's/^SHARDS = \([0-9][0-9]*\).*/\1/p' "$ROOT/base/tools/batch_check_yml.py" 2>/dev/null); SHARDS=${SHARDS:-8}
 JQ='.artifacts[] | select(.name | test("^bv-[0-9]+$")) | select(.expired | not) | [.id, .name, .workflow_run.id] | @tsv'
 gh api "repos/$REPO/actions/artifacts?per_page=100" --jq "$JQ" > "$D/list.tsv" 2>/dev/null || : > "$D/list.tsv"
-# every 10 minutes, the newest of each shard by name: the newest 100 artifacts of the repository span only a few minutes
-if [ $(( $(date -u +%s) - $(cat "$D/last_full" 2>/dev/null || echo 0) )) -ge 600 ]; then
-  date -u +%s > "$D/last_full"
-  for K in $(seq 0 $(( SHARDS - 1 ))); do
-    gh api "repos/$REPO/actions/artifacts?name=bv-$K&per_page=3" --jq "$JQ" >> "$D/list.tsv" 2>/dev/null || true
-  done
+# The newest 100 repository artifacts can span only a few minutes. Reconcile all shards as well.
+now=$(date -u +%s)
+if [ $(( now - $(cat "$D/last_full" 2>/dev/null || echo 0) )) -ge 600 ]; then
+  echo "$now" > "$D/last_full"
+  # Keep the full by-name reconciliation at startup and every half hour.
+  # Between them a complete run inventory saves one API request per shard.
+  if [ $(( now - $(cat "$D/last_by_name" 2>/dev/null || echo 0) )) -lt 1800 ] &&
+      python3 -I "$ROOT/base/tools/batch_artifacts.py" "$REPO" "$SHARDS" > "$D/by_run.tsv"; then
+    cat "$D/by_run.tsv" >> "$D/list.tsv"
+  else
+    complete=1
+    for K in $(seq 0 $(( SHARDS - 1 ))); do
+      gh api "repos/$REPO/actions/artifacts?name=bv-$K&per_page=3" --jq "$JQ" >> "$D/list.tsv" 2>/dev/null || complete=0
+    done
+    if [ "$complete" = 1 ]; then echo "$now" > "$D/last_by_name"; fi
+  fi
 fi
 # the newest artifact of each name (ids grow); bv-<k> is overwritten by every round, so the newest holds the rest
 sort -t$'\t' -k1,1nr "$D/list.tsv" | awk -F'\t' 'NF >= 3 && !seen[$2]++' > "$D/newest.tsv"
