@@ -101,29 +101,46 @@ can_prepare_review_slot() {
   NEW_CHECKOUT=1
 }
 
-# At most one idle checkout is being refreshed. The dispatcher keeps assigning
-# the oldest eligible rows to workers whose trusted copy is already ready.
+# Reap each private copy independently. A tools update during a copy leaves
+# the older revision recorded, so the dispatcher refreshes it before use.
 finish_slot_sync() {
-  [[ -n ${SYNC_PID:-} ]] || return 0
-  if [[ ${1:-} != wait ]] && kill -0 "$SYNC_PID" 2>/dev/null; then return 0; fi
-  if wait "$SYNC_PID"; then
-    SYNCED[$SYNC_SLOT]=$SYNC_REV
-    SYNCED_AT[$SYNC_SLOT]=$(date +%s)
-  else
-    SYNC_RETRY[$SYNC_SLOT]=$(( $(date +%s) + 30 ))
-    echo "merger: checkout refresh failed in slot $SYNC_SLOT, will retry" >&2
-  fi
-  SYNC_PID=""; SYNC_SLOT=""
+  local slot
+  for slot in "${!SYNC_PIDS[@]}"; do
+    if [[ ${1:-} != wait ]] && kill -0 "${SYNC_PIDS[$slot]}" 2>/dev/null; then continue; fi
+    if wait "${SYNC_PIDS[$slot]}"; then
+      SYNCED[$slot]=${SYNC_REVS[$slot]}
+      SYNCED_AT[$slot]=$(date +%s)
+    else
+      SYNC_RETRY[$slot]=$(( $(date +%s) + 30 ))
+      echo "merger: checkout refresh failed in slot $slot, will retry" >&2
+    fi
+    unset "SYNC_PIDS[$slot]" "SYNC_REVS[$slot]"
+    if [[ $COLD_SYNC == "$slot" ]]; then COLD_SYNC=""; fi
+  done
+}
+
+can_overlap_checkout() {
+  local control="$ROOT/base/.github/merger-warm-checkouts" mode expiry rest free
+  (( ${#SYNC_PIDS[@]} == 1 )) && [[ -z $COLD_SYNC && -f "$ROOT/base_$1/.git/HEAD" &&
+      -r $control && ${LAST_WARM_CHECK:-} != "$NOW" ]] || return 1
+  LAST_WARM_CHECK=$NOW
+  read -r mode expiry rest < "$control" && [[ $mode == pair && -z $rest &&
+      $expiry =~ ^[1-9][0-9]{9}$ ]] && (( NOW < expiry )) || return 1
+  # Either working tree may grow on refresh (including sparse trial expiry).
+  free=$(df -Pm "$ROOT" | awk 'NR == 2 {print $4}') || return 1
+  [[ $free =~ ^[0-9]+$ ]] && (( free >= 3072 + 2 * SZ ))
 }
 
 ready_review_slot() {
   local slot=$1
-  [[ ${SYNC_SLOT:-} != "$slot" ]] || return 1
+  [[ -z ${SYNC_PIDS[$slot]:-} ]] || return 1
   if [[ -d "$ROOT/base_$slot" && ${SYNCED[$slot]:-} == "$TOOLS_REV" ]] &&
       (( NOW - ${SYNCED_AT[$slot]:-0} < 900 )); then return 0; fi
-  [[ -z ${SYNC_PID:-} ]] && (( NOW >= ${SYNC_RETRY[$slot]:-0} )) || return 1
+  (( NOW >= ${SYNC_RETRY[$slot]:-0} )) || return 1
+  (( ${#SYNC_PIDS[@]} == 0 )) || can_overlap_checkout "$slot" || return 1
   can_prepare_review_slot "$slot" || return 1
-  SYNC_SLOT=$slot; SYNC_REV=$TOOLS_REV
-  sync_slot "$slot" & SYNC_PID=$!
+  if [[ ! -f "$ROOT/base_$slot/.git/HEAD" ]]; then COLD_SYNC=$slot; fi
+  SYNC_REVS[$slot]=$TOOLS_REV
+  sync_slot "$slot" & SYNC_PIDS[$slot]=$!
   return 1
 }
