@@ -17,3 +17,28 @@ jobs:
         run: bash tests/test_merger_pick.sh
       - name: Exercise production dispatch with a controlled verdict worker
         run: bash diagnostics/exercise_dispatch.sh
+  cohort:
+    if: github.repository == 'grp06/open-math-agents'
+    needs: dispatch
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        flag: [0, 1]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: f33b20d917686b04f64e40d56bab538b9561d1a0
+          path: replay-kit
+      - name: Drain identical 128 green heads with the actual dispatcher, lint and writer
+        run: python3 -B diagnostics/bench_dispatch.py "${{ matrix.flag }}" results
+      - uses: actions/upload-artifact@v4
+        with:
+          name: green-dispatch-${{ matrix.flag }}
+          path: results
+          if-no-files-found: error
