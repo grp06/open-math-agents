@@ -6,7 +6,7 @@
 # Trusted: never runs pull request code. Artifacts are read only from runs of .github/workflows/batch-check.yml on
 # main started by a schedule, a dispatch or a push: an artifact of the same name uploaded by a pull request's run
 # (which runs whatever workflow the pull request brings) is never read.
-# API: one call per pass, one per new artifact, one per new batch run; every 10 minutes one per shard.
+# API: one call per pass, one per new artifact and one per new batch run. Full discovery runs every ten minutes.
 # Needs: ROOT (the merger's directory), REPO, GH_TOKEN, FLOOR (unix time: older verdicts are not this merger's),
 # START (unix time the merger started).
 set -uo pipefail
@@ -14,12 +14,22 @@ D="$ROOT/batchv"; mkdir -p "$D/runs" "$D/art"
 SHARDS=$(sed -n 's/^SHARDS = \([0-9][0-9]*\).*/\1/p' "$ROOT/base/tools/batch_check_yml.py" 2>/dev/null); SHARDS=${SHARDS:-8}
 JQ='.artifacts[] | select(.name | test("^bv-[0-9]+$")) | select(.expired | not) | [.id, .name, .workflow_run.id] | @tsv'
 gh api "repos/$REPO/actions/artifacts?per_page=100" --jq "$JQ" > "$D/list.tsv" 2>/dev/null || : > "$D/list.tsv"
-# every 10 minutes, the newest of each shard by name: the newest 100 artifacts of the repository span only a few minutes
-if [ $(( $(date -u +%s) - $(cat "$D/last_full" 2>/dev/null || echo 0) )) -ge 600 ]; then
-  date -u +%s > "$D/last_full"
-  for K in $(seq 0 $(( SHARDS - 1 ))); do
-    gh api "repos/$REPO/actions/artifacts?name=bv-$K&per_page=3" --jq "$JQ" >> "$D/list.tsv" 2>/dev/null || true
-  done
+# The newest 100 repository artifacts can span only a few minutes. Reconcile all shards as well.
+now=$(date -u +%s)
+if [ $(( now - $(cat "$D/last_full" 2>/dev/null || echo 0) )) -ge 600 ]; then
+  echo "$now" > "$D/last_full"
+  # Keep the full by-name reconciliation at startup and every half hour.
+  # Between them a complete run inventory saves one API request per shard.
+  if [ $(( now - $(cat "$D/last_by_name" 2>/dev/null || echo 0) )) -lt 1800 ] &&
+      python3 -I "$ROOT/base/tools/batch_artifacts.py" "$REPO" "$SHARDS" > "$D/by_run.tsv"; then
+    cat "$D/by_run.tsv" >> "$D/list.tsv"
+  else
+    complete=1
+    for K in $(seq 0 $(( SHARDS - 1 ))); do
+      gh api "repos/$REPO/actions/artifacts?name=bv-$K&per_page=3" --jq "$JQ" >> "$D/list.tsv" 2>/dev/null || complete=0
+    done
+    if [ "$complete" = 1 ]; then echo "$now" > "$D/last_by_name"; fi
+  fi
 fi
 # the newest artifact of each name (ids grow); bv-<k> is overwritten by every round, so the newest holds the rest
 sort -t$'\t' -k1,1nr "$D/list.tsv" | awk -F'\t' 'NF >= 3 && !seen[$2]++' > "$D/newest.tsv"
@@ -41,8 +51,27 @@ ls "$D"/cur.bv-* >/dev/null 2>&1 || exit 0
 # open pull requests and their heads (git, no API): a verdict for a closed pull request or an older head is dropped
 git ls-remote "https://github.com/$REPO" 'refs/pull/*/head' 'refs/pull/*/merge' > "$D/refs.txt" 2>/dev/null || : > "$D/refs.txt"
 python3 -I - "$D" "$ROOT" "${FLOOR:-0}" "${START:-0}" <<'PY'
-import datetime, glob, json, os, re, sys
+import datetime, glob, json, os, re, sys, tempfile
+from pathlib import Path
 d, root, floor, start = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4])
+batch = Path(root) / "batch"
+
+def publish(path, data):
+    # Readers can copy a verdict while the next cumulative shard is being read.
+    # Stage outside the per-PR directory so a copy never sees a temporary file.
+    try:
+        if path.read_bytes() == data:
+            return
+    except FileNotFoundError:
+        pass
+    staged = tempfile.NamedTemporaryFile(dir=batch, delete=False)
+    try:
+        with staged:
+            staged.write(data)
+        os.replace(staged.name, path)
+    finally:
+        Path(staged.name).unlink(missing_ok=True)
+
 head, merge = {}, {}
 for line in open(os.path.join(d, "refs.txt")):
     m = re.fullmatch(r"([0-9a-f]{40})\trefs/pull/(\d+)/(head|merge)", line.strip())
@@ -72,9 +101,15 @@ for cur in sorted(glob.glob(os.path.join(d, "cur.bv-*"))):
             vid += "-r%d" % t
         if os.path.exists(os.path.join(root, "done", vid + ".3")):
             continue
-        w = os.path.join(root, "batch", vid); os.makedirs(w, exist_ok=True)
-        open(os.path.join(w, "pr.txt"), "w").write("%d\n" % pr)
-        json.dump({k: v.get(k) for k in ("verdict", "reason", "problem", "kind", "polarity")}, open(os.path.join(w, "verdict.json"), "w"))
+        w = batch / vid
+        w.mkdir(parents=True, exist_ok=True)
+        verdict_data = {k: v.get(k) for k in ("verdict", "reason", "problem", "kind", "polarity")}
+        publish(w / "pr.txt", f"{pr}\n".encode())
+        publish(w / "verdict.json", json.dumps(verdict_data).encode())
+        # A restored queue row can still need these files. Suppress a new row
+        # only after hydration and only for the same receipt verdict() checks.
+        if os.path.isfile(os.path.join(root, "done", f"pr.{pr}.{h}")):
+            continue
         when = datetime.datetime.fromtimestamp(t, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         # attempt 3: a fault (published after 3 failed checks) is never answered by re-running the batch run.
         # The url names the pull request and head, so an earlier verdict of the same run for another head of the same
