@@ -4,7 +4,7 @@
 # verdict job per proof. Never checks out or runs pull request code.
 # GitHub's API budget for GITHUB_TOKEN is shared by every job of the repository, so polling is kept cheap: the runs
 # in progress are listed every loop (1-2 calls) and a run that leaves that list is read once; a full scan of the last
-# three hours runs every 10 minutes, in 30-minute slices (GitHub returns at most 1,000 runs per query: a single query
+# three hours runs every 10 minutes, in bounded time slices (GitHub returns at most 1,000 runs per query: a single query
 # over hours silently dropped the oldest runs, whose proofs then waited for hours without a verdict).
 # v3: a green check run means accepted and its title carries the PR number, so accepted runs need no artifact
 # download; the loop also restarts itself on a new version of this script pushed to main (state kept in done/).
@@ -230,13 +230,39 @@ sync_slot() {
     if command -v rsync >/dev/null; then rsync -a --delete "$ROOT/base/" "$ROOT/base_$1/"; else rm -rf "$ROOT/base_$1"; cp -a "$ROOT/base" "$ROOT/base_$1"; fi
   ) 7> "$ROOT/base.lock" || return 1
 }
-scan() {  # completed runs created in the last $1 seconds, in 30-minute slices (at most 1,000 runs per query)
-  local NOW A B FLOOR; NOW=$(date -u +%s); FLOOR=$(( START - INITIAL_BACK ))
-  A=$(( NOW - $1 )); [ "$A" -lt "$FLOOR" ] && A=$FLOOR      # never before what this merger is responsible for
-  for (( ; A < NOW; A += 1800 )); do
-    B=$(( A + 1800 ))
-    gh api --paginate "repos/$REPO/actions/workflows/check-proof.yml/runs?status=completed&per_page=100&created=$(iso $A)..$(iso $B)" \
-      --jq ".workflow_runs[] | select(.conclusion != \"cancelled\") | $JQ_RUN" 2>/dev/null || true
+# GitHub limits a filtered Actions listing to 1,000 runs even when it
+# reports a larger total. Read page one once and subdivide a saturated
+# interval before requesting the rest. The endpoints include both seconds.
+scan_window() {
+  local lo=$1 hi=$2 mid url first count rows
+  [[ ! -e "$ROOT/budget_low" ]] || return 1
+  url="repos/$REPO/actions/workflows/check-proof.yml/runs?status=completed&per_page=100&created=$(iso "$lo")..$(iso "$hi")"
+  rows=".workflow_runs[] | select(.conclusion != \"cancelled\") | $JQ_RUN"
+  first=$(gh api "$url" --jq ".total_count, ($rows)") || return 1
+  count=${first%%$'\n'*}
+  [[ "$count" =~ ^[0-9]+$ ]] || return 1
+  if (( count >= 1000 && lo < hi )); then
+    mid=$(( (lo + hi) / 2 ))
+    scan_window "$lo" "$mid" && scan_window "$(( mid + 1 ))" "$hi"
+    return
+  fi
+  if [[ "$first" == *$'\n'* ]]; then printf '%s\n' "${first#*$'\n'}"; fi
+  if (( count > 100 )); then
+    [[ ! -e "$ROOT/budget_low" ]] || return 1
+    gh api --paginate "$url&page=2" --jq "$rows" || return 1
+  fi
+  if (( count > 1000 )); then
+    echo "merger: more than 1,000 completed checks created in second $lo; batch recovery also needed" >&2
+  fi
+}
+scan() {
+  local now lo hi floor
+  now=$(date -u +%s); floor=$(( START - INITIAL_BACK )); lo=$(( now - $1 ))
+  (( lo >= floor )) || lo=$floor
+  while (( lo <= now )); do
+    hi=$(( lo + 599 )); (( hi <= now )) || hi=$now
+    scan_window "$lo" "$hi" || return 1
+    lo=$(( hi + 1 ))
   done
 }
 publish_pending() {  # the open pull requests, by problem id (their title), to the site: the desk stops handing them out

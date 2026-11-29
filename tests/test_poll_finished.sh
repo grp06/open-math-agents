@@ -58,3 +58,31 @@ source collect-ids.sh
 poll_finished_runs > results
 [[ ! -s calls && ! -s results ]]
 echo 'Grouped success lookups matched ordinary discovery through retries, missing runs and API errors.'
+
+# Two inclusive subwindows cover a capped listing. Page 2 contains a
+# non-first-page row, while the adjacent second starts a separate query.
+sed -n '/^scan_window()/,/^scan() {/ { /^scan() {/!p; }' "$repo/tools/merger_loop.sh" > window.sh
+source window.sh
+ROOT=$PWD; JQ_RUN='.id'; REPO=fixture/repo
+iso() { echo "$1"; }
+gh() {
+  local url="$2"
+  if [[ "$url" == --paginate ]]; then url=$3; fi
+  echo "${url##*created=}" >> windows
+  case "${url##*created=}" in
+    8..11) printf '1100\nignored initial page\n' ;;
+    8..9) printf '101\nfirst\n';;
+    '8..9&page=2') [[ ${FAIL_PAGE:-0} = 0 ]] && printf 'second\n' ;;
+    10..11) printf '1\nlast\n';;
+    *) return 1 ;;
+  esac
+}
+: > windows
+scan_window 8 11 > results
+printf 'first\nsecond\nlast\n' > expected; cmp expected results
+printf '8..11\n8..9\n8..9&page=2\n10..11\n' > expected; cmp expected windows
+if FAIL_PAGE=1 scan_window 8 11 > results; then exit 1; fi
+printf 'first\n' > expected; cmp expected results
+: > windows; touch "$ROOT/budget_low"
+if scan_window 8 11 > results; then exit 1; fi
+[[ ! -s windows && ! -s results ]]
