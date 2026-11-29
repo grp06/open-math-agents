@@ -123,5 +123,6 @@ for turn, kind in enumerate(("ordinary", "overlay", "overlay", "ordinary")):
                 shutil.rmtree(dest)
         for workdir in stage.glob("work-*"):
             # OverlayFS creates root-only internal work directories on Linux.
+            run("sudo", "-n", "chmod", "-R", "u+rwx", workdir)
             run("sudo", "-n", "chown", "-hR", f"{os.getuid()}:{os.getgid()}", workdir)
         shutil.rmtree(stage)
