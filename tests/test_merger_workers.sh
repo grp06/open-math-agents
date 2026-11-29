@@ -94,12 +94,39 @@ if can_admit_review_slot 3; then exit 1; fi
 OMA_ORDER_MODE=use; ORDER_END=$(( NOW - 1 ))
 if can_admit_review_slot 3; then exit 1; fi
 ORDER_END=$expiry; can_admit_review_slot 3
+declare -A SYNC_PIDS=()
 NEW_CHECKOUT=0
-df() { printf 'heading\nvolume 1 2 %s 4 /\n' "$FREE"; }
+df() {
+  printf 'heading\nvolume 1 2 %s 4 /\n' "$FREE"
+  [[ ${DF_FAIL:-0} = 0 ]]
+}
 FREE=3100
+if can_prepare_review_slot 1; then exit 1; fi
 if can_prepare_review_slot 3; then exit 1; fi
-FREE=5000; can_prepare_review_slot 3
+mkdir -p "$ROOT/base_2"
+if can_prepare_review_slot 2; then exit 1; fi
+NOW=$(( NOW + 1 )); FREE=5000; can_prepare_review_slot 3
 if can_prepare_review_slot 4; then exit 1; fi
+NOW=$(( NOW + 1 )); DF_FAIL=1
+if can_prepare_review_slot 1 || review_disk_fits "$SZ"; then exit 1; fi
+NOW=$(( NOW + 1 )); DF_FAIL=0; FREE=unknown
+if can_prepare_review_slot 2 || review_disk_fits "$SZ"; then exit 1; fi
+NOW=$(( NOW + 1 )); FREE=3172
+can_prepare_review_slot 2; review_disk_fits "$SZ"
+rmdir "$ROOT/base_2"
+# The live dispatcher check is only a reservation. Recheck after acquiring
+# the copy lock so a drop while waiting cannot consume the reserve.
+(
+  sed -n '/^sync_slot() {/,/^}/p' "$repo/tools/merger_loop.sh" > sync.sh
+  source sync.sh
+  flock() { FREE=3171; }
+  copy_review_checkout() { touch "$ROOT/copied"; }
+  if sync_slot 1; then exit 1; fi
+  [[ ! -e "$ROOT/copied" ]]
+  flock() { FREE=3172; }
+  sync_slot 1
+  [[ -f "$ROOT/copied" ]]
+)
 unset -f df
 
 # Alternate two observed windows. A first or stale observation cannot grant
@@ -194,13 +221,16 @@ for (( n=1; n<=25; n++ )); do
 done
 declare -A SYNCED=() SYNCED_AT=() SYNC_RETRY=() SYNC_PIDS=() SYNC_REVS=()
 TOOLS_REV=version-one; COLD_SYNC=""; MAXS=4
+FREE=5000; clock=$NOW
+date() { if [[ "${!#}" == +%s ]]; then echo "$clock"; else command date "$@"; fi; }
+df() { printf 'heading\nvolume 1 2 %s 4 /\n' "$FREE"; }
 sync_slot() {
   [[ ${SYNC_FAIL:-0} = 0 ]] || return 1
   while [[ -e "$ROOT/pause-copy" && ! -e "$ROOT/finish" ]]; do sleep .05; done
   mkdir -p "$ROOT/base_$1"
 }
 verdict() { while [[ ! -e "$ROOT/finish" ]]; do sleep .05; done; }
-step() { NOW=$(date +%s); source ./admit.sh || return $?; }
+step() { clock=$(( clock + 1 )); NOW=$clock; source ./admit.sh || return $?; }
 touch budget_low; step; [[ "$QI" = 0 ]]; rm budget_low
 SYNC_FAIL=1; step; finish_slot_sync wait
 [[ "$QI" = 0 && ! -e done/1.1 && ${SYNC_RETRY[1]} -gt "$NOW" ]]; SYNC_FAIL=0
@@ -217,13 +247,19 @@ TOOLS_REV=version-two; rm pause-copy; finish_slot_sync wait
 SYNC_RETRY[1]=0
 for (( k=0; k<6; k++ )); do step; finish_slot_sync wait; done
 [[ "$QI" = 5 && "$BUSY" = 4 && ${SYNCED[3]} = version-two ]]
+# An active worker keeps its lease. A newly idle warm slot cannot take a row
+# under the reserve, but can do so as soon as disk is available again.
+kill "${SPID[1]}"; wait "${SPID[1]}" || true
+FREE=3071; step; [[ "$QI" = 5 && "$BUSY" = 3 && ! -e done/6.1 ]]
+FREE=5000; step; [[ "$QI" = 6 && "$BUSY" = 4 ]]
 # No admissions while high slots drain after an expiry, even if low slots are vacant.
 echo "use 40 $(( NOW - 1 ))" > "$control"
 kill "${SPID[1]}" "${SPID[2]}"
 wait "${SPID[1]}" || true; wait "${SPID[2]}" || true
-step; [[ "$QI" = 5 && "$BUSY" = 2 ]]
+step; [[ "$QI" = 6 && "$BUSY" = 2 ]]
 touch finish; wait
-step; finish_slot_sync wait; step; [[ "$QI" -ge 6 ]]
+step; finish_slot_sync wait; step; [[ "$QI" -ge 7 ]]
+unset -f date df
 echo 'Timed worker capacity, disk limit, budget pause, expiry, and checkout retry passed.'
 
 # Two existing, idle destinations can copy at once under the timed trial.
@@ -231,6 +267,7 @@ echo 'Timed worker capacity, disk limit, budget pause, expiry, and checkout retr
 (
   ROOT="$ROOT/pairs"; mkdir -p "$ROOT/base/.github"
   SYNC_PIDS=(); SYNC_REVS=(); SYNCED=(); SYNCED_AT=(); SYNC_RETRY=(); COLD_SYNC=""
+  unset REVIEW_DISK_AT REVIEW_DISK_PAUSED REVIEW_DISK_COPY_LOG
   NOW=$(date +%s); TOOLS_REV=first; SZ=100; SLOTS=4; NEW_CHECKOUT=0
   policy="$ROOT/base/.github/merger-warm-checkouts"
   echo "pair $(( NOW + 100 ))" > "$policy"
@@ -241,6 +278,7 @@ echo 'Timed worker capacity, disk limit, budget pause, expiry, and checkout retr
   [[ ${#SYNC_PIDS[@]} == 1 && -n ${SYNC_PIDS[1]:-} ]]
   FREE=3400; NOW=$(( NOW + 1 )); ready_review_slot 4 || :
   [[ ${#SYNC_PIDS[@]} == 1 ]]
+  SYNCED[2]=older; SYNCED_AT[2]=$NOW
   ready_review_slot 2 || :; ready_review_slot 3 || :
   [[ ${#SYNC_PIDS[@]} == 2 && -n ${SYNC_PIDS[2]:-} ]]
   echo "pair $NOW" > "$policy"; TOOLS_REV=second; touch "$ROOT/go-1"
