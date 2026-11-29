@@ -7,7 +7,7 @@ review_worker_target() {
   [[ -r "$control" ]] || return 0
   read -r mode count expiry extra < "$control" || return 0
   [[ "$mode" == use && -z "$extra" && "$count" =~ ^[1-9][0-9]$ && "$expiry" =~ ^[1-9][0-9]{9}$ ]] || return 0
-  if (( $1 < expiry && count > SLOTS && count <= 48 )); then
+  if (( $1 < expiry && count > SLOTS && count <= ${MAX_TRIAL_SLOTS:-48} )); then
     TRIAL_END=$expiry
     TARGET_SLOTS=$(( count < MAXS ? count : MAXS ))
   fi
@@ -82,7 +82,7 @@ copy_review_checkout() {
       [[ $(git -C "$source" config --bool core.sparseCheckout) != true ]]; then
     if rsync -a --delete --delete-excluded --exclude='/proofs/' "$source/" "$dest/" &&
         git -C "$dest" sparse-checkout set --no-cone '/*' '!/proofs/'; then
-      echo "merger: prepared sparse checkout for slot $slot"
+      echo "$(date -u +%H:%M:%S) merger: prepared sparse checkout for slot $slot" >> "$ROOT/merger_out.txt"
       return 0
     fi
     echo "merger: sparse checkout failed for slot $slot, refreshing the full copy" >&2

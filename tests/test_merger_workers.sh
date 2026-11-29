@@ -21,6 +21,14 @@ review_worker_target "$NOW"
 for config in 'use 49' 'use 00' 'use 12 extra' 'other 12'; do
   echo "$config $expiry" > "$control"; review_worker_target "$NOW"; [[ "$TARGET_SLOTS" = 2 ]]
 done
+# The new ceiling is set by the running dispatcher. A helper loaded by an
+# older dispatcher still enforces its previous bound.
+MAX_TRIAL_SLOTS=56; MAXS=60
+for count in 55 56; do
+  echo "use $count $expiry" > "$control"; review_worker_target "$NOW"; [[ "$TARGET_SLOTS" = "$count" ]]
+done
+echo "use 57 $expiry" > "$control"; review_worker_target "$NOW"; [[ "$TARGET_SLOTS" = 2 ]]
+MAXS=12
 echo "use 40 $expiry" > "$control"
 review_worker_target "$NOW"; [[ "$TARGET_SLOTS" = 12 ]]
 review_worker_target "$expiry"; [[ "$TARGET_SLOTS" = 2 ]]

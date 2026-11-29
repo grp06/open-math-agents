@@ -206,6 +206,7 @@ case "$VERDICT" in
       fi
       fi
       if [ "$MERGED" = 1 ]; then
+        tick merged
         # A merge made with GITHUB_TOKEN triggers no other workflow, so credit it here.
         CREDIT_FILES=files.json CREDIT_PR=pr.json MERGE_SHA="${MERGE_SHA:-}" bash base/tools/credit.sh "$PR" || true
       elif [ "$GMRC" = 2 ] && grep -q "not shorter" git_merge.log; then
