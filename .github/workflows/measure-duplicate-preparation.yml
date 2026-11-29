@@ -1,0 +1,40 @@
+name: Compare batch tree preparation
+on:
+  push:
+    branches: [benchmark/duplicate-tree-preparation]
+permissions:
+  contents: read
+jobs:
+  compare:
+    if: github.repository == 'grp06/open-math-agents'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: candidate
+          persist-credentials: false
+          sparse-checkout: |
+            tools
+            diagnostics
+      - uses: actions/checkout@v4
+        with:
+          repository: lefttosolve2/open-math-agents
+          ref: c23ee7fee2f93c07ab4a9439fb723b5ba5e2aff7
+          path: upstream
+          persist-credentials: false
+          sparse-checkout: |
+            tools
+            data
+            statements
+            reductions
+      - name: Run paired preparations against the pinned upstream file tree
+        env:
+          WS: ${{ github.workspace }}/upstream
+        run: bash candidate/diagnostics/duplicate-tree-timing.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: preparation
+          path: ${{ runner.temp }}/preparation.jsonl
+          retention-days: 3
