@@ -103,3 +103,37 @@ echo 'Only the lost decision was checked again, and the new receipt drained it.'
   [[ ! -s "$BC/other_routes.tsv" ]]
   describe; cmp "$BC/open.txt" "$BC/new.txt"
 )
+
+# An unavailable pinned commit sends only its chunk through named refs. A ref
+# that moved during either fetch is never described as the earlier merge.
+(
+  remote="$scratch/remote"; WS="$scratch/fetcher"; SHARDS=8; SHARD=0
+  git init -q "$remote"; git init -q "$WS"
+  git -C "$remote" config user.name Replay; git -C "$remote" config user.email replay@example.com
+  git -C "$remote" commit -q --allow-empty -m base
+  git -C "$remote" checkout -q -b submitted
+  mkdir "$remote/proofs"; echo proof > "$remote/proofs/example.lean"
+  git -C "$remote" add proofs && git -C "$remote" commit -qm submission
+  head=$(git -C "$remote" rev-parse HEAD)
+  git -C "$remote" checkout -q --detach HEAD^
+  git -C "$remote" merge -q --no-ff submitted -m merge
+  merged=$(git -C "$remote" rev-parse HEAD)
+  git -C "$remote" update-ref refs/pull/10/merge "$merged"
+  git -C "$remote" update-ref refs/pull/11/merge "$merged"
+  git -C "$WS" remote add origin "file://$remote"
+  : > "$BC/meta.tsv"; : > "$BC/rej.tsv"; : > "$BC/reviewed.tsv"; : > "$BC/other_routes.tsv"
+  printf '10 %s %s\n' "$head" "$merged" > "$BC/open.txt"
+  describe
+  [[ $(git -C "$WS" rev-parse refs/oma/m/10) = "$merged" ]]
+  cut -f1,2,4,5,6 "$BC/meta.tsv" > "$BC/actual"
+  printf '%s\t%s\t1\tproofs/example.lean\t1\n' "$merged" "$head" > "$BC/expected"
+  cmp "$BC/expected" "$BC/actual"
+  git -C "$WS" update-ref -d refs/oma/m/10
+  : > "$BC/meta.tsv"
+  absent=$(printf '%040d' 999)
+  printf '11 %s %s\n' "$head" "$absent" >> "$BC/open.txt"
+  describe
+  [[ $(git -C "$WS" rev-parse refs/oma/m/10) = "$merged" && $(git -C "$WS" rev-parse refs/oma/m/11) = "$merged" ]]
+  [[ $(cat "$BC/new_m.txt") = "$merged" ]]
+  cut -f1,2,4,5,6 "$BC/meta.tsv" > "$BC/actual"; cmp "$BC/expected" "$BC/actual"
+)
