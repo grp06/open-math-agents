@@ -86,3 +86,5 @@ printf 'first\n' > expected; cmp expected results
 : > windows; touch "$ROOT/budget_low"
 if scan_window 8 11 > results; then exit 1; fi
 [[ ! -s windows && ! -s results ]]
+
+bash "$repo/tests/test_merger_step_reads.sh"
