@@ -1,10 +1,9 @@
-name: Measure cold Lean dependency restore
+name: Compare cold extraction of identical Lean dependencies
 on:
   push:
     branches: [benchmark/lean-cache-restore]
 permissions:
   contents: read
-  actions: read
 env:
   ELAN_HOME: /mnt/oma/elan
   OMA_FC: /mnt/oma/fc
@@ -17,10 +16,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        method: [directories, kernel-image]
-        repetition: [1, 2]
+        first: [ordinary, split]
     env:
-      METHOD: ${{ matrix.method }}
+      FIRST: ${{ matrix.first }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -39,43 +37,17 @@ jobs:
           git init -q "$OMA_FC"; cd "$OMA_FC"; git remote add origin https://github.com/google-deepmind/formal-conjectures
           git fetch -q --depth=1 origin "$pin" && git checkout -q FETCH_HEAD
           echo "$ELAN_HOME/bin" >> "$GITHUB_PATH"
-      - if: matrix.method == 'directories'
-        uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@v4
         with:
           path: |
             /mnt/oma/elan
             /mnt/oma/fc/.lake
           key: ${{ env.CACHE_KEY }}-directories
           fail-on-cache-miss: true
-      - if: matrix.method == 'kernel-image'
-        uses: actions/download-artifact@v4
-        with:
-          name: trusted-image-digest
-          run-id: 46228219967
-          github-token: ${{ github.token }}
-      - if: matrix.method == 'kernel-image'
-        uses: actions/cache/restore@v4
-        with:
-          path: /mnt/oma/images
-          key: ${{ env.CACHE_KEY }}-image
-          fail-on-cache-miss: true
-      - name: Open verified image with private writable directories
-        if: matrix.method == 'kernel-image'
-        run: |
-          set -euo pipefail
-          sha256sum -c image-digest.txt
-          mkdir -p /mnt/oma/lower "$ELAN_HOME" "$OMA_FC/.lake"
-          sudo mount -t squashfs -o loop,ro,nodev,nosuid /mnt/oma/images/lean.sqfs /mnt/oma/lower
-          for name in elan lake; do
-            dest=$ELAN_HOME; if [ "$name" = lake ]; then dest="$OMA_FC/.lake"; fi
-            mkdir -p "/mnt/oma/$name-upper" "/mnt/oma/$name-work"
-            sudo mount -t overlay overlay -o "nodev,nosuid,lowerdir=/mnt/oma/lower/$name,upperdir=/mnt/oma/$name-upper,workdir=/mnt/oma/$name-work" "$dest"
-            touch "$dest/.write-probe"; test ! -e "/mnt/oma/lower/$name/.write-probe"
-          done
-      - name: Compile and audit the same valid and invalid submissions
-        run: python3 -I diagnostics/lean-cache-cases.py
+      - name: Compare extraction and normal checker outcomes
+        run: python3 -I diagnostics/archive-restore.py
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.method }}-${{ matrix.repetition }}
-          path: measurement.json
+          name: extraction-${{ matrix.first }}-first
+          path: extraction.json
           retention-days: 1
