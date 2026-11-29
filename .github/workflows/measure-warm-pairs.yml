@@ -1,0 +1,28 @@
+name: Measure checkout recovery through the dispatcher
+on:
+  push:
+    branches: [benchmark/paired-checkout-recovery]
+permissions:
+  contents: read
+jobs:
+  refresh:
+    if: github.repository == 'grp06/open-math-agents'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        workers: [1, 2]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: base
+          persist-credentials: false
+      - name: Refresh four used checkouts and verify each tree
+        env:
+          COPY_WORKERS: ${{ matrix.workers }}
+        run: python3 -I base/diagnostics/refresh-copies.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: warmed-${{ matrix.workers }}
+          path: refresh-times.json
+          retention-days: 2
