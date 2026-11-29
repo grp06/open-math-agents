@@ -42,7 +42,7 @@ class GitHub:
         order = "states:OPEN,orderBy:{field:CREATED_AT,direction:DESC}" if full else "orderBy:{field:UPDATED_AT,direction:DESC}"
         query = """query($owner:String!, $repo:String!, $after:String){
            repository(owner:$owner,name:$repo){pullRequests(first:100,after:$after,ORDER){
-             nodes{number fullDatabaseId state title createdAt updatedAt author{login __typename}
+             nodes{number fullDatabaseId state title headRefOid createdAt updatedAt author{login __typename}
                    labels(first:100){nodes{name} pageInfo{hasNextPage}}}
              pageInfo{endCursor hasNextPage}}} rateLimit{remaining}}""".replace("ORDER", order, 1)
         owner, name = self.repo.split("/")
@@ -108,7 +108,7 @@ def apply_page(db, table, api, page, cutoff=None):
             review = api.review_label(n)
             if not isinstance(review, bool):
                 raise ValueError("incomplete GitHub labels")
-        record = {"number": n, "title": row["title"], "created_at": row["createdAt"], "by": by,
+        record = {"number": n, "title": row["title"], "created_at": row["createdAt"], "head": row.get("headRefOid"), "by": by,
                   "review": review, "moreLabels": more}
         db.execute(f"INSERT OR REPLACE INTO {table} VALUES (?,?,?,?)",
                    (n, row["createdAt"], int(row["fullDatabaseId"]), json.dumps(record, separators=(",", ":"), ensure_ascii=False)))

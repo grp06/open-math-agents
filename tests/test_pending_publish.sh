@@ -4,7 +4,8 @@ set -euo pipefail
 repo=$(cd "$(dirname "$0")/.." && pwd)
 ROOT=$(mktemp -d); trap 'rm -rf -- "$ROOT"' EXIT
 REPO=sample/test; export ROOT REPO
-mkdir "$ROOT/work"; cd "$ROOT/work"
+mkdir -p "$ROOT/work" "$ROOT/base/tools" "$ROOT/done"; cd "$ROOT/work"
+cp "$repo/tools/pending_states.py" "$ROOT/base/tools/"
 sed -n '/^list_pending_pulls()/,/^}/p; /^publish_pending()/,/^}/p' "$repo/tools/merger_loop.sh" > publish.sh
 source publish.sh
 iso() { echo '2020-01-01T00:00:00Z'; }
@@ -22,7 +23,7 @@ gh() {
       jq -s --argjson first "$first" --argjson remaining "${GRAPH_BUDGET:-1000}" '{
         data:{rateLimit:{remaining:$remaining}, repository:{pullRequests:{
           pageInfo:{hasNextPage:($first == 1),endCursor:"p100"},
-          nodes:map({number,title,createdAt:.created_at,author:{login:.by,__typename:"User"},
+          nodes:map({number,title,headRefOid:.head,createdAt:.created_at,author:{login:.by,__typename:"User"},
             labels:{nodes:[],pageInfo:{hasNextPage:.review}}})
         }}}}' "$ROOT/page" ;;
     */pulls/103) echo true ;;
@@ -44,6 +45,19 @@ jq -e '(.items|length) == 100 and (.prs|length) == 103 and
        .prs[0].st == "checking" and .prs[1].st == "verdict" and
        .prs[2].reason == "fix this" and .prs[102].st == "review" and
        .items[0].id == "p-4" and .queue.queued == 123' "$ROOT/posted" >/dev/null
+# A new revision has its own checking, queue and desk status. Rows carried
+# over from an old index keep their previous behavior until refreshed.
+sha=$(printf '%040d' 123)
+older=$(printf '%040d' 456)
+jq -c --arg h "$sha" 'if .number <= 3 then .head=$h else . end' "$ROOT/open" > "$ROOT/revised"
+mv "$ROOT/revised" "$ROOT/open"
+touch "$ROOT/done/pr.1.$older" "$ROOT/done/pr.2.$older" "$ROOT/done/pr.3.$older" "$ROOT/done/pr.3.$sha"
+printf '10\t%s\t1\turl\ttime\tsuccess\tcheck-proof #1\n' "$older" > "$ROOT/prev_inprog.tsv"
+printf '12\t%s\t1\turl\ttime\tsuccess\tcheck-proof #2\n' "$sha" > "$ROOT/queue.tsv"
+publish_pending
+jq -e '(.items|map(.pr)|index(1)) != null and (.items|map(.pr)|index(2)) != null and
+       (.items|map(.pr)|index(3)) == null and (.prs[0]|has("st")|not) and
+       .prs[1].st == "verdict" and .prs[2].st == "rejected"' "$ROOT/posted" >/dev/null
 rm "$ROOT/posted"
 FAIL_PAGE=1; if publish_pending; then exit 1; fi
 [[ ! -e "$ROOT/posted" ]]

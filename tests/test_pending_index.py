@@ -16,7 +16,7 @@ NOW = 1795934400
 
 def pr(n, *, at=NOW, state="OPEN", by="solver", kind="User", labels=(), more=False):
     return {"number": n, "fullDatabaseId": 5000000000+n, "state": state, "title": f"proof: p-{n}", "createdAt": index.utc(NOW - 300),
-            "updatedAt": index.utc(at), "author": {"login": by, "__typename": kind} if by else None,
+            "updatedAt": index.utc(at), "headRefOid": f"{n:040x}", "author": {"login": by, "__typename": kind} if by else None,
             "labels": {"nodes": [{"name": name} for name in labels], "pageInfo": {"hasNextPage": more}}}
 
 
@@ -74,6 +74,7 @@ class PendingIndexTest(unittest.TestCase):
         rows = self.rows()
         self.assertEqual([r["number"] for r in rows], [5, 4, 3, 1])
         self.assertEqual(rows[0]["by"], "solver[bot]")
+        self.assertEqual(rows[0]["head"], f"{5:040x}")
         self.assertTrue(rows[0]["review"])
         self.assertIsNone(rows[1]["by"])
 

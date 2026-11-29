@@ -1,4 +1,6 @@
 """Exercise retry interruption, concurrent intake and restore through the actual CLI."""
+import importlib.util
+import json
 import os
 from pathlib import Path
 import signal
@@ -7,8 +9,13 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest import mock
 
 HELPER = Path(__file__).resolve().parents[1] / "tools/credit_retries.py"
+
+spec = importlib.util.spec_from_file_location("credit_retries", HELPER)
+module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
 
 
 class RetryRecovery(unittest.TestCase):
@@ -81,6 +88,77 @@ class RetryRecovery(unittest.TestCase):
             seen = (root / "started").read_text().splitlines()
             self.assertEqual(len(seen), 60)
             self.assertEqual(seen[:41], [str(n) for n in range(1, 42)])
+
+    def test_credit_batch_requires_complete_matching_github_data(self):
+        number = b"17"
+        repo = "owner/repo"
+        row = dict(number=17, merged=True, url="https://github.com/owner/repo/pull/17",
+                   mergedAt="2026-11-29T08:00:00Z", createdAt="2026-11-28T08:00:00Z",
+                   mergeCommit={"oid": "a" * 40}, author={"__typename": "User", "login": "author"},
+                   baseRefName="main", body="credit", changedFiles=1,
+                   files={"totalCount": 1, "nodes": [{"path": "proofs/test.lean", "changeType": "MODIFIED"}]})
+        pr, files = module.merged_input(repo, number, row)
+        self.assertEqual((pr["user"]["login"], pr["merge_commit_sha"]), ("author", "a" * 40))
+        self.assertEqual(files, [{"filename": "proofs/test.lean", "status": "modified"}])
+        for change in ({"merged": False}, {"number": 18}, {"url": "elsewhere"}, {"baseRefName": "next"},
+                       {"author": None}, {"author": {"__typename": "Bot", "login": "author"}},
+                       {"changedFiles": 2}, {"mergeCommit": None}, {"body": None},
+                       {"files": {"totalCount": 2, "nodes": row["files"]["nodes"]}}):
+            with self.subTest(change=change):
+                self.assertIsNone(module.merged_input(repo, number, {**row, **change}))
+        reply = {"data": {"rateLimit": {"remaining": 4000},
+                          "repository": {"nameWithOwner": repo, "p17": row}}}
+        with mock.patch.dict(os.environ, REPO=repo), mock.patch.object(module.subprocess, "run") as gh:
+            gh.return_value.stdout = json.dumps(reply)
+            self.assertEqual(module.batch_inputs([number]), {number: (pr, files)})
+            reply["data"]["rateLimit"]["remaining"] = 50
+            gh.return_value.stdout = json.dumps(reply)
+            self.assertEqual(module.batch_inputs([number]), {})
+            reply["errors"] = [{"message": "unavailable"}]
+            reply["data"]["rateLimit"]["remaining"] = 4000
+            gh.return_value.stdout = json.dumps(reply)
+            self.assertEqual(module.batch_inputs([number]), {})
+            gh.side_effect = subprocess.TimeoutExpired("read", 15)
+            self.assertEqual(module.batch_inputs([number]), {})
+
+    def test_extra_retries_need_confirmations_and_batched_github_inputs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            control = root / "base/.github/merger-credit-retries"
+            control.parent.mkdir(parents=True)
+            tool = root / "base/tools/credit.sh"
+            tool.parent.mkdir()
+            tool.write_text('if [[ -n ${CREDIT_PR:-} ]]; then echo "$1 batched"; else echo "$1 rest"; fi >> "$ROOT/calls"\n'
+                            'if [[ $1 == 32 ]]; then echo limit; exit 1; fi\n'
+                            'if [[ ${REPLY:-ok} == ok ]]; then echo \'{"ok":true}\'; else echo \'{"error":"bad_request"}\'; fi\n')
+            inbox = root / "credit_retry.txt"
+            numbers = [str(i).encode() for i in range(1, 51)]
+            inbox.write_bytes(b"\n".join(numbers) + b"\n")
+            def inputs(chunk):
+                return {n: ({"merge_commit_sha": "a" * 40}, []) for n in chunk if n != b"8"}
+            env = {"ROOT": tmp, "CREDIT_RETRY_FILE": str(inbox)}
+            with mock.patch.dict(os.environ, env), mock.patch.object(module.time, "sleep"), \
+                    mock.patch.object(module, "batch_inputs", side_effect=inputs) as lookup:
+                control.write_text("batch 60 4102444800\n")
+                for reply, expected in (("final-refusal", 30), ("ok", 32)):
+                    with self.subTest(reply=reply), mock.patch.dict(os.environ, REPLY=reply):
+                        (root / "calls").write_text("")
+                        (root / "credit_attempts.log").write_text("")
+                        module.retry(root, numbers)
+                        calls = (root / "calls").read_text().splitlines()
+                        self.assertEqual(len(calls), expected)
+                        self.assertEqual(calls[7], "8 rest")
+                        self.assertEqual(calls[-1], f"{expected} batched")
+                        if expected == 32:
+                            self.assertIn(b"32", module.pending(root))
+                            self.assertNotIn(b"31", module.pending(root))
+                (root / "budget_low").touch()
+                self.assertEqual(module.batch_limit(root), 0)
+                (root / "budget_low").unlink()
+                control.write_text("batch 60 1000000000\n")
+                lookup.reset_mock()
+                module.retry(root, numbers)
+                lookup.assert_not_called()
 
 
 if __name__ == "__main__":
