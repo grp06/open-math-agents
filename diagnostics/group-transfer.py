@@ -55,10 +55,10 @@ with tempfile.TemporaryDirectory() as scratch:
     git(recipient, 'config', '--add', 'receive.hideRefs', 'refs/replay/')
     git(recipient, 'config', '--add', 'receive.hideRefs', 'refs/pull/')
     capture = root / 'receive'
-    capture.write_text('#!/usr/bin/env bash\nset -o pipefail\ntee "$WRITER_WIRE" | git receive-pack "$@"\n')
+    capture.write_text('#!/usr/bin/env bash\nset -o pipefail\nunset GIT_ALTERNATE_OBJECT_DIRECTORIES\ntee "$WRITER_WIRE" | git receive-pack "$@"\n')
     capture.chmod(0o755)
     results = []
-    for mode in ('ordinary', 'filtered', 'retry'):
+    for mode in ('ordinary', 'retry', 'borrowed'):
         copy_repo(recipient, root / f'receiver-{mode}')
     script = (source / 'tools/git_merge.sh').read_text().split('try_group_build() {', 1)[1]
     script = 'try_group_build() {' + script.split('\nfor ROUND in ', 1)[0]
@@ -87,7 +87,7 @@ exec /usr/bin/git "${args[@]}"
             git(slot,'fetch','-q','--no-tags','--depth=1','origin',row['head'])
             assert git(slot,'rev-parse',row['head']+':'+row['path']) == row['blob']
             assert git(slot,'cat-file','-t',row['blob']) == 'blob'
-        for mode in (('ordinary','filtered','retry') if i%2==0 else ('retry','filtered','ordinary')):
+        for mode in (('ordinary','retry','borrowed') if i%2==0 else ('borrowed','retry','ordinary')):
             host=root/f'{i}-{mode}'; host.mkdir()
             policy=host/'base/.github'; policy.mkdir(parents=True)
             (policy/'merger-group-build').write_text('use 56 4102444800\n')
@@ -108,7 +108,8 @@ exec /usr/bin/git "${args[@]}"
                 fields=[str(row['pr']),row['head'],row['path'],row['mode'],str(os.getpid()),title,str(src/'.git')]
                 (spool/'req'/f'{j:04}').write_text('\t'.join(fields)+'\n')
             env=dict(os.environ,PATH=str(shim)+os.pathsep+os.environ['PATH'],GITHUB_WORKSPACE=str(host),
-                     Q=str(spool),MEASURE_RECOVERY='1' if mode=='retry' else '0',FIXTURE_MAIN=group['before'],WRITER_WIRE=str(host/'wire'))
+                     Q=str(spool),MEASURE_RECOVERY='1' if mode!='ordinary' else '0',
+                     MEASURE_BORROWED='1' if mode=='borrowed' else '0',FIXTURE_MAIN=group['before'],WRITER_WIRE=str(host/'wire'))
             start=time.monotonic()
             run=subprocess.run(['bash','-u','-c',script],cwd=work,env=env,text=True,capture_output=True,timeout=75)
             elapsed=time.monotonic()-start

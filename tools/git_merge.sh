@@ -221,7 +221,17 @@ lead() {
     if [ "$TIP" != "$MAIN" ]; then
       # push.negotiate: find what GitHub already has through the fetch protocol, which sees refs/pull/*, so the heads'
       # trees and blobs (already on GitHub) are not sent again; without it a chain of ten merges uploaded ten trees
-      if OUT=$($G "${push_context[@]}" -c push.negotiate=true push -q origin "$TIP:refs/heads/main" 2>&1); then
+      local -a push_env=()
+      if [[ ${MEASURE_BORROWED:-0} == 1 && $BUILDER == filtered ]]; then
+        local sources="" request source
+        for request in "${REQS[@]}"; do
+          source=$(cut -f7 "$Q/req/$request")
+          [[ $source == "$GITHUB_WORKSPACE"/base_*/.git && -d $source/objects && $source != *:* ]] || return 1
+          sources="${sources:+$sources:}$source/objects"
+        done
+        push_env+=("GIT_ALTERNATE_OBJECT_DIRECTORIES=$sources")
+      fi
+      if OUT=$(env "${push_env[@]}" $G "${push_context[@]}" -c push.negotiate=true push -q origin "$TIP:refs/heads/main" 2>&1); then
         N=$(grep -c $'\tOK\t' gm_results)
         echo "group commit: $N merges in one push ($TIP) fetch=$(echo "$T1 - $T0" | bc)s build=$(echo "$T2 - $T1" | bc)s push=$(echo "$(date +%s.%N) - $T2" | bc)s builder=$BUILDER$transfer_note" >&2
       elif [[ ${MEASURE_RECOVERY:-0} == 1 && $BUILDER == filtered &&
