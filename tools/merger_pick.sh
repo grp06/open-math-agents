@@ -1,9 +1,13 @@
-# Keep the newest ordinary check for each PR. Batch and explicitly requeued runs retain their entries.
+# A contributor can restore an earlier head without creating another check run.
+# Only retire ordinary checks for the same PR, full head and conclusion.
 load_sorted_merger_queue() {
   local -a ready=()
   : > dupes.txt || return 1
   sort -t$'\t' -k2,2n -k3,3nr next.tsv |
-    awk -F'\t' -v D="$ROOT/done" '$10 != "" || $2 == 999999 || !seen[$2]++ {print; next} {print D "/" $3 "." $5 > "dupes.txt"}' > next_u.tsv || return 1
+    awk -F'\t' -v D="$ROOT/done" '
+      $10 != "" || $9 !~ /^check-proof #[1-9][0-9]*$/ || length($4) != 40 || $4 ~ /[^0-9a-f]/ {print; next}
+      !seen[$9, $4, $8]++ {print; next}
+      {print D "/" $3 "." $5 > "dupes.txt"}' > next_u.tsv || return 1
   # Bash can buffer mapfile reads from a regular file. A pipe makes this step
   # dominate dispatch time on a large queue and hides failures in the producer.
   sort -t$'\t' -k1,1n -k2,2n -k3,3n next_u.tsv | cut -f3- > ordered.tsv || return 1

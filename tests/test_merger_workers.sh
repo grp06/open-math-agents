@@ -352,3 +352,5 @@ echo 'Timed worker capacity, disk limit, budget pause, expiry, and checkout retr
     TOOLS_REV=$batch; use_reviewed_checkout_revision; [[ $TOOLS_REV == "$batch" ]]
   done
 )
+
+python3 -I "$repo/tests/test_rejected_diff.py"
