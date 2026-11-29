@@ -1,7 +1,7 @@
-name: Compare verified group fetches and pushes
+name: Compare verified transfers on larger production merge groups
 on:
   push:
-    branches: [benchmark/filtered-group-transfer]
+    branches: [benchmark/current-large-writer-groups]
 permissions:
   contents: read
 jobs:
