@@ -1,0 +1,29 @@
+{
+  "main": "6288ee42ec3e1f58ecb2fe28a8ab6fb58dd818c4",
+  "rows": [
+    {
+      "pr": 100663,
+      "head": "6a8567e488761d0e69e192a45f91180427b8bf70",
+      "parent": "efe72f01234a1e6ebca78ba0a6b0476468c5ba74",
+      "file": "proofs/Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H3.R1.H4.R1.H3.R1.H1.R1.H2.lean",
+      "blob": "6023168b71b5e241d5a3162563717a434edb59cb",
+      "tree": "3482851e210cee1d378bd7887fd03dbcef6f88f6"
+    },
+    {
+      "pr": 100333,
+      "head": "17e40a79569e4f51ded231fdaed79bbf37ad461a",
+      "parent": "b402cb49286156fbe9e72ab498f01d4f43b2bf90",
+      "file": "reductions/Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H2.R1.H4.R3.H3.R2.H1.R1.H2.R2.lean",
+      "blob": "eacd5415028e4707dcbd1e7c4912826ac167bdec",
+      "tree": "b2cd744a1a76d44e145c60cdcf6efa1e4954a902"
+    },
+    {
+      "pr": 100369,
+      "head": "d04660d7001b8bfaf8e93936920e4601a98972ac",
+      "parent": "3fc6b2f2cef727ec071593e3db62965cbb39a319",
+      "file": "statements/mo-334644.lean",
+      "blob": "572197181dd4650b7e10331fe013d87ed1be3ec3",
+      "tree": "65d166450b4d34fe4d606834dcf6c168853b170b"
+    }
+  ]
+}
