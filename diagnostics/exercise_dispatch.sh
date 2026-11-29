@@ -41,6 +41,14 @@ scenario() (
     for _ in {1..300}; do [[ -e $1 ]] && return 0; sleep 0.01; done
     echo "missing $1" >&2; exit 1
   }
+  settled() {
+    local pid
+    for pid in "${SPID[@]}"; do
+      [[ -n $pid ]] || continue
+      for _ in {1..1000}; do kill -0 "$pid" 2>/dev/null || break; sleep 0.01; done
+      if kill -0 "$pid" 2>/dev/null; then echo "worker still active" >&2; return 1; fi
+    done
+  }
   step() { NOW=$((NOW+31)); source "$scratch/dispatch"; }
   touch budget_low
   step
@@ -59,9 +67,9 @@ scenario() (
     [[ ! -e started.101 && $(cat queue.tsv) == "$other" ]]
   fi
   touch release.100 release.101 release.b10-aaaaaaaaaaaa
-  wait
-  step; wait
-  step; wait
+  settled
+  step; settled
+  step; settled
   [[ $QI == 3 && ! -s queue.tsv && -e new.101 ]]
   if [[ $flag == 1 && $first_result == ok ]]; then
     [[ -e skipped.b10-aaaaaaaaaaaa && ! -e started.b10-aaaaaaaaaaaa ]]
