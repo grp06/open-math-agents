@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: lefttosolve2/open-math-agents
-          ref: f886cdbbef1686b14e98ec7d76639e8f3dc86d2a
+          ref: 5e502ac515f7f3e54b257043d24339b0a5838f35
           path: upstream
           persist-credentials: false
           sparse-checkout: |
