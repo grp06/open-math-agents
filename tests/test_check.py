@@ -230,6 +230,32 @@ class CheckTest(unittest.TestCase):
             with self.subTest(code=code):
                 self.check("compiler output\n", 1, "rejected", reason, compiler_exit=code)
 
+    def test_selective_library_staging(self):
+        shutil.rmtree(self.fc / "OMAStatements", ignore_errors=True)
+        shutil.rmtree(self.fc / "OMAReductions", ignore_errors=True)
+        unrelated = self.root / "statements/unrelated-problem.lean"
+        unrelated.write_text("import Mathlib\n", encoding="utf-8")
+        self.addCleanup(unrelated.unlink, missing_ok=True)
+
+        # FormalConjectures proof needs zero files from OMAStatements.
+        self.check(NO_AXIOMS, 0, "accepted", ACCEPTED)
+        self.assertFalse((self.fc / "OMAStatements/S_unrelated_problem.lean").exists())
+
+        # Proof of an extra.json statement stages only that statement, not unrelated ones.
+        statement_id = Path(self.statement).stem
+        mod = "S_" + "".join(c if c.isalnum() else "_" for c in statement_id)
+        decl = f"OMA.{mod}.main"
+        extra_proof = self.root / f"proofs/{statement_id}.lean"
+        extra_proof.write_text(
+            f"import OMAStatements.{mod}\n\n"
+            f"theorem OMA.solution : type_of% @{decl} := by\n  exact?\n",
+            encoding="utf-8",
+        )
+        self.addCleanup(extra_proof.unlink, missing_ok=True)
+        self.check(NO_AXIOMS, 0, "accepted", ACCEPTED, submission=f"proofs/{statement_id}.lean")
+        self.assertTrue((self.fc / f"OMAStatements/{mod}.lean").is_file())
+        self.assertFalse((self.fc / "OMAStatements/S_unrelated_problem.lean").exists())
+
 
 if __name__ == "__main__":
     unittest.main()

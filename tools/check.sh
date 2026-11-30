@@ -21,21 +21,12 @@ WANT="$(python3 -I -c 'import json;print(json.load(open("'"$ROOT"'/data/catalog.
 HAVE="$(git -C "$FC" rev-parse HEAD 2>/dev/null || echo none)"
 [ "$HAVE" = "$WANT" ] || { emit fault "formal-conjectures checkout is at $HAVE, expected $WANT (run tools/oma.sh setup)"; exit 2; }
 cd "$FC"
-# Keep Bash's glob order: two historical filenames can map to the same Lean
-# module. Feed the paths on stdin so large catalogues never hit the argv limit.
-prepare_library() {
-  local source="$ROOT/$1" library=$2 prefix=$3
+# Keep Bash's sorted filename order when two historical files map to the same
+# Lean module, and only stage the transitive imports that MODULE/FILE actually use.
+configure_library() {
+  local source="$ROOT/$1" library=$2
   [ -d "$source" ] || return 0
   mkdir -p "$library" || return 1
-  printf '%s\0' "$source"/*.lean | python3 -I -c '
-import os, re, shutil, sys
-library, prefix = sys.argv[1:]
-for raw in sys.stdin.buffer.read().split(b"\0"):
-    if raw and os.path.exists(raw):
-        name = os.fsdecode(os.path.basename(raw))[:-5]
-        module = prefix + re.sub(r"[^A-Za-z0-9]", "_", name) + ".lean"
-        shutil.copyfile(raw, os.path.join(library, module))
-' "$library" "$prefix" || return 1
   # Merged files were accepted when submissions compiled with Lean's defaults (autoImplicit on, until 30 Nov), and
   # some rely on it (an unbound `n`, an undeclared universe `u`): under the package's autoImplicit = false their library
   # build failed and every proof of their steps got a fault (#44017, #126030). The libraries keep the options those
@@ -56,7 +47,68 @@ else:
 open("lakefile.toml", "w", encoding="utf-8").write(text)
 ' "$library" || return 1
 }
-if ! prepare_library reductions OMAReductions R_ || ! prepare_library statements OMAStatements S_; then
+stage_imported_libraries() {
+  local sub="$ROOT/$FILE"
+  [ -f "$sub" ] || sub="$FILE"
+  python3 -I -c '
+import os, re, shutil, sys
+from collections import deque
+
+root, start_mod, sub_path = sys.argv[1:]
+LIBS = {
+    "OMAReductions": (os.path.join(root, "reductions"), "R_"),
+    "OMAStatements": (os.path.join(root, "statements"), "S_"),
+}
+IMPORT_RE = re.compile(r"^\s*import\s+(OMAReductions|OMAStatements)\.([A-Za-z0-9_]+)\b", re.MULTILINE)
+
+queue = deque()
+seen = set()
+def enqueue(text):
+    for lib, mod in IMPORT_RE.findall(text):
+        key = (lib, mod)
+        if key not in seen:
+            seen.add(key)
+            queue.append(key)
+
+if "." in start_mod:
+    lib, mod = start_mod.split(".", 1)
+    if lib in LIBS:
+        seen.add((lib, mod))
+        queue.append((lib, mod))
+if os.path.isfile(sub_path):
+    with open(sub_path, encoding="utf-8", errors="replace") as fh:
+        enqueue(fh.read())
+
+if not queue:
+    sys.exit(0)
+
+indexes = {}
+while queue:
+    lib, mod = queue.popleft()
+    src_dir, prefix = LIBS[lib]
+    if not os.path.isdir(src_dir):
+        continue
+    if lib not in indexes:
+        mapping = {}
+        for name in sorted(os.listdir(src_dir)):
+            if name.endswith(".lean"):
+                path = os.path.join(src_dir, name)
+                if os.path.exists(path):
+                    mapping[prefix + re.sub(r"[^A-Za-z0-9]", "_", name[:-5])] = path
+        indexes[lib] = mapping
+    src = indexes[lib].get(mod)
+    if not src:
+        continue
+    os.makedirs(lib, exist_ok=True)
+    dst = os.path.join(lib, mod + ".lean")
+    with open(src, "rb") as sf:
+        data = sf.read()
+    if not (os.path.isfile(dst) and open(dst, "rb").read() == data):
+        shutil.copyfile(src, dst)
+    enqueue(data.decode("utf-8", errors="replace"))
+' "$ROOT" "$MODULE" "$sub"
+}
+if ! configure_library reductions OMAReductions || ! configure_library statements OMAStatements || ! stage_imported_libraries; then
   emit fault "could not prepare merged Lean modules"
   exit 2
 fi
