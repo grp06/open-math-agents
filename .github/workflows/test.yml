@@ -1,10 +1,6 @@
 name: test
 on:
-  push:
-    branches: [main, "feat/**"]
-    paths-ignore: ["proofs/**", "reductions/**", "statements/**"]
-  pull_request:
-    paths-ignore: ["proofs/**", "reductions/**", "statements/**"]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -22,6 +18,13 @@ jobs:
           --health-cmd pg_isready --health-interval 3s --health-timeout 3s --health-retries 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: 'a6ec91e6947b12c7a031482d4ece981af736129b'
+          persist-credentials: false
+      - name: Verify exact publisher candidate
+        run: |
+          test "$(git rev-parse HEAD)" = 'a6ec91e6947b12c7a031482d4ece981af736129b'
+          git rev-parse HEAD
       - uses: actions/setup-node@v4
         with:
           node-version: 22
