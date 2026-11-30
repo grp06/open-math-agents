@@ -44,6 +44,9 @@ jobs:
       - name: Contributor badges, chart series and submission snapshots
         id: badges
         run: node --experimental-strip-types --no-warnings --test tests/badges.test.mjs tests/pending-snapshot.test.mjs tests/upstreamdecls.test.mjs tests/auditstatic.test.mjs tests/auditors.test.mjs
+      - name: Pending-proof refresh and Worker request recovery
+        id: pending_refresh
+        run: node --experimental-strip-types --no-warnings --test tests/pendingprs.test.mjs tests/pendingprs-worker.test.mjs
       - name: Physics section (proposal format, vote, data model)
         id: physics
         run: python3 -I tests/test_physics_check.py && python3 -I tests/test_physics_vote.py && python3 -I tests/test_physics_evidence.py && python3 -I tests/test_physics_review_vote.py && python3 -I tests/test_physics_parity.py && bash tests/test_physics_run.sh && node --experimental-strip-types --no-warnings --test tests/physics.test.mjs
@@ -72,4 +75,4 @@ jobs:
         run: BASE=http://localhost:3123 node tests/sweep.mjs 2000
       - name: Report which step failed
         if: failure()
-        run: echo "::error title=failed steps::lint=${{ steps.lint.outcome }} client=${{ steps.client.outcome }} team=${{ steps.team.outcome }} physics=${{ steps.physics.outcome }} badges=${{ steps.badges.outcome }} build=${{ steps.build.outcome }} browser=${{ steps.browser.outcome }} sweep=${{ steps.sweep.outcome }}"
+        run: echo "::error title=failed steps::lint=${{ steps.lint.outcome }} client=${{ steps.client.outcome }} team=${{ steps.team.outcome }} physics=${{ steps.physics.outcome }} badges=${{ steps.badges.outcome }} pending_refresh=${{ steps.pending_refresh.outcome }} build=${{ steps.build.outcome }} browser=${{ steps.browser.outcome }} sweep=${{ steps.sweep.outcome }}"

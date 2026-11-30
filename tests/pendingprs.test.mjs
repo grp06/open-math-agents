@@ -44,6 +44,19 @@ const hooks = registerHooks({
 const at = Date.parse("2026-11-30T16:00:00Z");
 const iso = (ms = at) => new Date(ms).toISOString();
 let fixture = 0;
+function deferred() {
+  let resolve;
+  const promise = new Promise((done) => { resolve = done; });
+  return { promise, resolve };
+}
+
+function published(id, pr) {
+  const since = iso(Date.now());
+  return { at: since, items: [{ id, pr, since }] };
+}
+
+const flush = () => new Promise(setImmediate);
+
 async function setup(get, getEvents = async () => []) {
   mock.env = { DESK_KV: { get } };
   mock.getEvents = getEvents;
@@ -100,18 +113,80 @@ test("pending proof refreshes", async (t) => {
   });
 
   await t.test("a joiner retries after the owner request ends", async () => {
+    const ownerRead = deferred();
     let kvReads = 0, eventReads = 0;
     const { getPending } = await setup(async () => {
-      if (++kvReads === 1) return new Promise(() => {}); // Owner is gone; its I/O never settles.
+      if (++kvReads === 1) return ownerRead.promise;
       return { at: iso(), items: [{ id: "retry-proof", pr: 42, since: iso() }] };
     }, async () => { eventReads++; return []; });
-    void getPending();
+    const owner = getPending();
     mock.endOwner = true;
     const result = await getPending();
     assert.equal(mock.endOwner, false);
     assert.equal(result.get("retry-proof").pr, 42);
     assert.deepEqual([kvReads, eventReads], [2, 1]);
+    ownerRead.resolve(published("obsolete", 1));
+    assert.equal(await owner, result);
     assert.equal(await getPending(), result);
+  });
+
+  await t.test("timed-out callers share one replacement and a late refresh cannot publish", async (t) => {
+    t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: at });
+    const retired = deferred();
+    const replacement = deferred();
+    let kvReads = 0;
+    const { getPending } = await setup(() => {
+      return ++kvReads === 1 ? retired.promise : replacement.promise;
+    });
+    const waiting = Array.from({ length: 100 }, () => getPending());
+    assert.equal(kvReads, 1);
+    t.mock.timers.tick(5_000);
+    await flush();
+    assert.equal(kvReads, 2);
+
+    retired.resolve(published("obsolete", 1));
+    await flush();
+    waiting.push(getPending());
+    replacement.resolve(published("current", 2));
+    const results = await Promise.all(waiting);
+    assert.ok(results.every((result) => result === results[0]));
+    assert.equal(results[0].get("current").pr, 2);
+    assert.equal(results[0].has("obsolete"), false);
+    assert.equal(await getPending(), results[0]);
+    assert.equal(kvReads, 2);
+  });
+
+  await t.test("two stalled attempts return only usable fallback and leave the next request free to refresh", async (t) => {
+    t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: at });
+    let kvReads = 0;
+    let stall = false;
+    const { getPending } = await setup(() => {
+      kvReads++;
+      if (!stall) return Promise.resolve(published(`pr-${kvReads}`, kvReads));
+      return new Promise(() => {});
+    }, async () => [{ problem_id: "event-only", created_at: iso(Date.now()) }]);
+    assert.ok((await getPending()).has("event-only"));
+    stall = true;
+
+    const waitThroughBothAttempts = async () => {
+      const pending = getPending();
+      t.mock.timers.tick(5_000);
+      await flush();
+      t.mock.timers.tick(5_000);
+      return pending;
+    };
+    t.mock.timers.tick(30_000);
+    const fallback = await waitThroughBothAttempts();
+    assert.deepEqual([...fallback.keys()], ["pr-1"]);
+    assert.equal(kvReads, 3);
+
+    t.mock.timers.tick(2 * 3600_000 - 40_000);
+    assert.equal((await waitThroughBothAttempts()).size, 0);
+    assert.equal(kvReads, 5);
+
+    stall = false;
+    assert.equal((await getPending()).get("pr-6").pr, 6);
+    assert.equal(kvReads, 6);
   });
 
   await t.test("ordinary KV failures keep the two-hour published fallback and retry events", async (t) => {
