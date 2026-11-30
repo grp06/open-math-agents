@@ -30,6 +30,11 @@ cat "$OMA_TEST_LOG"
 exit "$OMA_TEST_COMPILER_EXIT"
 """
 
+FAKE_LEAN = """#!/usr/bin/env bash
+: > "$OMA_TEST_STAGING_CALLED"
+exit 1
+"""
+
 PYTHON_LAUNCHER = """#!/usr/bin/env bash
 if [[ $1 == -I ]] && { [[ $2 == - ]] || [[ $2 == -c && $3 == *"does not depend on any axioms"* ]]; }; then
   case "$OMA_TEST_AUDIT_RESULT" in
@@ -102,7 +107,15 @@ class CheckTest(unittest.TestCase):
             f"theorem main : ∀ n : ℕ, n + 0 = n := by\n  sorry\n\nend {namespace}\n",
             encoding="utf-8",
         )
-        for command, body in (("lake", FAKE_LAKE), ("python3", PYTHON_LAUNCHER), ("grep", GREP_LAUNCHER)):
+        cls.extra_proof = f"proofs/{statement}.lean"
+        (cls.root / cls.extra_proof).write_text(
+            f"import OMAStatements.{namespace.removeprefix('OMA.')}\n\n"
+            f"theorem OMA.solution : type_of% @{namespace}.main := by\n  exact?\n",
+            encoding="utf-8",
+        )
+        for command, body in (
+            ("lake", FAKE_LAKE), ("lean", FAKE_LEAN), ("python3", PYTHON_LAUNCHER), ("grep", GREP_LAUNCHER),
+        ):
             (cls.bin / command).write_text(body, encoding="utf-8")
             (cls.bin / command).chmod(0o755)
 
@@ -123,6 +136,7 @@ class CheckTest(unittest.TestCase):
                 LC_ALL="C.UTF-8",
                 OMA_FC=str(self.fc),
                 OMA_TEST_COMPILED=str(compiled),
+                OMA_TEST_STAGING_CALLED=str(work / "staging-called"),
                 OMA_TEST_LOG=str(log_file),
                 OMA_TEST_COMPILER_EXIT=str(compiler_exit),
                 OMA_TEST_AUDIT_LINE=audit_line,
@@ -151,6 +165,7 @@ class CheckTest(unittest.TestCase):
             if not stdout:
                 self.assertEqual(result.stdout, "")
             data["_flags"] = (work / "compiled.flags").read_text(encoding="utf-8").strip()
+            data["_staging_called"] = (work / "staging-called").is_file()
             return data
 
     def test_long_clean_log(self):
@@ -209,15 +224,15 @@ class CheckTest(unittest.TestCase):
 
     def test_merged_libraries_keep_submission_options(self):
         # merged files were checked with autoImplicit on: their library build must not be stricter (#44017)
-        self.check(NO_AXIOMS, 0, "accepted", ACCEPTED)
+        self.check(NO_AXIOMS, 0, "accepted", ACCEPTED, submission=self.extra_proof)
         lakefile = (self.fc / "lakefile.toml").read_text(encoding="utf-8")
         self.assertIn('[[lean_lib]]\nname = "OMAStatements"\nglobs = ["OMAStatements.+"]\n'
                       'leanOptions = { autoImplicit = true, relaxedAutoImplicit = true }\n', lakefile)
         # a checkout prepared by the previous check.sh (library without options) is upgraded, once
         (self.fc / "lakefile.toml").write_text('[package]\n\n[[lean_lib]]\nname = "OMAStatements"\nglobs = ["OMAStatements.+"]\n',
                                                encoding="utf-8")
-        self.check(NO_AXIOMS, 0, "accepted", ACCEPTED)
-        self.check(NO_AXIOMS, 0, "accepted", ACCEPTED)
+        self.check(NO_AXIOMS, 0, "accepted", ACCEPTED, submission=self.extra_proof)
+        self.check(NO_AXIOMS, 0, "accepted", ACCEPTED, submission=self.extra_proof)
         lakefile = (self.fc / "lakefile.toml").read_text(encoding="utf-8")
         self.assertEqual(lakefile.count("leanOptions"), 1, lakefile)
         self.assertIn('globs = ["OMAStatements.+"]\nleanOptions = { autoImplicit = true, relaxedAutoImplicit = true }\n', lakefile)
@@ -230,31 +245,26 @@ class CheckTest(unittest.TestCase):
             with self.subTest(code=code):
                 self.check("compiler output\n", 1, "rejected", reason, compiler_exit=code)
 
-    def test_selective_library_staging(self):
+    def test_checks_without_merged_imports_skip_staging(self):
         shutil.rmtree(self.fc / "OMAStatements", ignore_errors=True)
         shutil.rmtree(self.fc / "OMAReductions", ignore_errors=True)
-        unrelated = self.root / "statements/unrelated-problem.lean"
-        unrelated.write_text("import Mathlib\n", encoding="utf-8")
-        self.addCleanup(unrelated.unlink, missing_ok=True)
+        lakefile = self.fc / "lakefile.toml"
+        original_lakefile = lakefile.read_bytes()
+        proof = self.check(NO_AXIOMS, 0, "accepted", ACCEPTED)
+        statement = self.check("", 0, "accepted", STATEMENT_ACCEPTED, submission=self.statement)
+        self.assertFalse(proof["_staging_called"])
+        self.assertFalse(statement["_staging_called"])
+        self.assertFalse((self.fc / "OMAStatements").exists())
+        self.assertFalse((self.fc / "OMAReductions").exists())
+        self.assertEqual(lakefile.read_bytes(), original_lakefile)
 
-        # FormalConjectures proof needs zero files from OMAStatements.
-        self.check(NO_AXIOMS, 0, "accepted", ACCEPTED)
-        self.assertFalse((self.fc / "OMAStatements/S_unrelated_problem.lean").exists())
-
-        # Proof of an extra.json statement stages only that statement, not unrelated ones.
-        statement_id = Path(self.statement).stem
-        mod = "S_" + "".join(c if c.isalnum() else "_" for c in statement_id)
-        decl = f"OMA.{mod}.main"
-        extra_proof = self.root / f"proofs/{statement_id}.lean"
-        extra_proof.write_text(
-            f"import OMAStatements.{mod}\n\n"
-            f"theorem OMA.solution : type_of% @{decl} := by\n  exact?\n",
-            encoding="utf-8",
-        )
-        self.addCleanup(extra_proof.unlink, missing_ok=True)
-        self.check(NO_AXIOMS, 0, "accepted", ACCEPTED, submission=f"proofs/{statement_id}.lean")
-        self.assertTrue((self.fc / f"OMAStatements/{mod}.lean").is_file())
-        self.assertFalse((self.fc / "OMAStatements/S_unrelated_problem.lean").exists())
+    def test_staging_failure_falls_back_to_full_copy(self):
+        shutil.rmtree(self.fc / "OMAStatements", ignore_errors=True)
+        data = self.check(NO_AXIOMS, 0, "accepted", ACCEPTED, submission=self.extra_proof)
+        self.assertTrue(data["_staging_called"])
+        module = data["imports"].split(".")[1]
+        self.assertEqual((self.fc / f"OMAStatements/{module}.lean").read_bytes(),
+                         (self.root / self.statement).read_bytes())
 
 
 if __name__ == "__main__":
