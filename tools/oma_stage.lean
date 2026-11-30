@@ -1,5 +1,7 @@
 /- Stage the merged library closure with the same header parser as Lean itself. -/
-import Lean
+import Lean.Elab.Import
+import Std.Data.HashMap
+import Std.Data.HashSet
 
 open Lean System
 
