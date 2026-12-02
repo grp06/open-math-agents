@@ -7,9 +7,10 @@
 # main ("[site] N files", a Receipt: and a Submitted-by: line for each). Then it tells the site each file's outcome and
 # credits each author under the receipt's link (/r/<seq>), the same 48-hour hold applying (a proof of a statement that
 # reached main less than 48 hours earlier, by any path, is credited once the statement is 48 hours old and unflagged).
-# Nothing happens while the site is not live.
+# Claims require the live site and .github/site-batch-enforce-order set to on on main.
 #   site_batch.sh           one claim: check, land, report, credit
 #   site_batch.sh --sweep   credit still owed (refused, held and now due, or withheld by a review flag)
+#   site_batch.sh --audit-filing-order   read one public /api/receipts page on stdin and log would-hold decisions
 # Needs: REPO, WS (the batch job's checkout of main, with history; this script moves its HEAD), BC (work dir), GH_TOKEN
 # (the push), a GitHub OIDC token (GitHub Actions' id-token, or SITE_OIDC), and for the Lean check OMA_FC and ELAN_HOME
 # (as tools/batch_pr.sh). Optional: OMA_SITE (https://lefttosolve.com), SITE_BATCH_MAX (files per claim, 100), LANES
@@ -25,6 +26,100 @@ SUB_RE="^(proofs|reductions|statements)/[A-Za-z0-9_.'-]+\.lean$"
 mkdir -p "$BC" || exit 1
 log() { echo "$(date -u +%H:%M:%S) $*" >&2; }
 die() { log "$1"; exit "${2:-1}"; }
+
+# Input: receipt key, path, handle, filing time (UTC whole seconds), tab-separated.
+# A successful listing covers the whole window unless it supplies queue.covered-before (exclusive UTC second).
+# The mapper must write both sidecars, even when empty. Each contains one PR number per line.
+batch_order() (
+  snapshot=$(mktemp -d "$BC/order.XXXXXX") || return 1
+  trap 'rm -rf -- "$snapshot"' EXIT
+  queue="$snapshot/queue"; map="$snapshot/paths"; cutoff=""
+  list_open_batches "$queue" && build_open_paths "$queue" "$map" || return 1
+  [[ -r $map && -r $map.missing && -r $map.nohead ]] || return 1
+  if [[ -e $queue.covered-before ]]; then
+    cutoff=$(cat "$queue.covered-before") && [[ -n $cutoff ]] || return 1
+  fi
+  LC_ALL=C awk -F'\t' -v cutoff="$cutoff" -v audit="${1:-0}" '
+    function second(value) { return value ~ /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$/ }
+    function older(pr) { return author[pr] != tolower($3) && opened[pr] < $4 }
+    BEGIN { if (cutoff != "" && !second(cutoff)) exit 1 }
+    FILENAME == ARGV[1] {
+      n = split($0, row, /[[:space:]]+/)
+      pr = row[1]
+      if (n != 3 || pr !~ /^[1-9][0-9]*$/ || pr in author || row[2] == "" || !second(row[3])) exit 1
+      author[pr] = tolower(row[2]); opened[pr] = row[3]; listed++; next
+    }
+    FILENAME == ARGV[2] || FILENAME == ARGV[3] {
+      pr = $0
+      if (!(pr in author) || pr in unread || pr in nohead) exit 1
+      if (FILENAME == ARGV[2]) { nohead[pr] = 1; headless++ }
+      else { unread[pr] = 1; missing[++misses] = pr }
+      next
+    }
+    FILENAME == ARGV[4] {
+      pr = $2
+      if ($1 == "" || !(pr in author) || pr in unread || pr in nohead) exit 1
+      paths[$1, ++count[$1]] = pr; next
+    }
+    {
+      if (NF != 4 || !second($4) || (cutoff != "" && $4 > cutoff)) { print $1 "\tunavailable"; next }
+      blocker = ""
+      for (i = 1; i <= count[$2]; i++) {
+        pr = paths[$2, i]
+        if (older(pr)) { blocker = pr; break }
+      }
+      if (blocker != "") { print $1 "\tmapped\t" blocker; next }
+      for (i = 1; i <= misses; i++) {
+        pr = missing[i]
+        if (older(pr)) { print $1 "\tmissing\t" pr; break }
+      }
+    }
+    END { if (audit) print "snapshot\t" (listed + 0) "\t" (misses + 0) "\t" (headless + 0) }
+  ' "$queue" "$map.nohead" "$map.missing" "$map" -
+)
+
+batch_order_reason() {
+  case $1 in
+    mapped) printf 'an earlier open batch from another author (#%s) has this file: it goes first' "$2" ;;
+    missing) printf 'an earlier open batch from another author (#%s) has unread paths (filing order)' "$2" ;;
+    unavailable) printf 'open batch coverage is unavailable for this receipt (filing order)' ;;
+  esac
+}
+
+if [[ ${1:-} == --audit-filing-order ]]; then
+  # The public log includes shadow submissions that never entered the queue.
+  page=$(jq -er -s '
+    if length != 1 or (.[0].receipts | type) != "array" then error("expected one receipt page") else
+      .[0].receipts | map(. as $r | (.line | split(" ")) as $f |
+        if ($r.seq | type) != "number" or ($r.seq | tostring) != $f[1] or $f[0] != "r1" or ($f | length) != 10
+        then error("invalid receipt line") else [$f[1], $f[4], $f[3], $f[2]] | @tsv end) | join("\n")
+    end') || die "invalid receipt page for filing-order audit"
+  [[ -n $page ]] || { log "filing-order audit: empty receipt page"; exit 0; }
+  receipts=""; total=0
+  while IFS=$'\t' read -r seq p handle received; do
+    [[ $seq =~ ^[1-9][0-9]*$ && $p =~ $SUB_RE && $handle =~ ^[A-Za-z0-9][A-Za-z0-9-]*$ ]] || die "invalid receipt metadata for filing-order audit"
+    at=$(date -u -d "$received" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null) || die "invalid receipt filing time for filing-order audit"
+    receipts+="$seq"$'\t'"$p"$'\t'"$handle"$'\t'"$at"$'\n'
+    total=$(( total + 1 ))
+  done <<< "$page"
+  "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:refs/batch/main" || die "cannot fetch main for filing-order audit" 4
+  decisions=$(printf '%s' "$receipts" | batch_order 1) || die "filing-order audit: open batch coverage unavailable for $total receipts" 4
+  mapped=0; missing=0; unavailable=0
+  while IFS=$'\t' read -r seq kind pr nohead; do
+    case $kind in
+      mapped|missing) log "receipt $seq: would hold: $(batch_order_reason "$kind" "$pr")" ;;
+      unavailable) log "receipt $seq: $(batch_order_reason "$kind" "")" ;;
+    esac
+    case $kind in
+      mapped) mapped=$(( mapped + 1 )) ;;
+      missing) missing=$(( missing + 1 )) ;;
+      unavailable) unavailable=$(( unavailable + 1 )) ;;
+    esac
+    if [[ $seq == snapshot ]]; then log "open batches: $kind listed, $pr headed unread, $nohead no head"; fi
+  done <<< "$decisions"
+  log "filing-order audit: $total receipts; $mapped mapped holds, $missing unread-head holds, $unavailable coverage unavailable"
+  exit 0
+fi
 
 # --- the site --------------------------------------------------------------------------------------------------------
 live=$(curl -sS -m 20 "$SITE/api/queue" 2>/dev/null | jq -r '.live // false' 2>/dev/null) || live=false
@@ -113,6 +208,11 @@ if [[ ${1:-} == --sweep ]]; then
 fi
 
 # --- one claim -------------------------------------------------------------------------------------------------------
+control=$(timeout 20 "${G[@]}" show refs/batch/main:.github/site-batch-enforce-order 2>/dev/null) || {
+  log "site batch enforcement control unavailable: nothing to take"
+  exit 0
+}
+[[ $control == on ]] || { log "site batch enforcement is off: nothing to take"; exit 0; }
 CLAIM="c$(date -u +%Y%m%d%H%M%S)$RANDOM$RANDOM"
 ans=$(queue_api "$(jq -nc --arg c "$CLAIM" --argjson n "${SITE_BATCH_MAX:-100}" '{action: "claim", claim: $c, n: $n}')") || die "cannot claim from the site's queue"
 jq -e '.files | length > 0' <<< "$ans" > /dev/null || { log "the site's queue is empty"; exit 0; }
@@ -122,6 +222,9 @@ declare -a SEQ=() PATHS=() BLOB=() HANDLE=() AT=() AT_ISO=() AGENT=() MODEL=() K
 block() {  # $1 index, $2 reason, $3 seconds until it is tried again
   if (( $(date +%s) - AT[$1] > 7 * 86400 )); then VERDICT[$1]=rejected; REASON[$1]="$2 (waited a week)"
   else VERDICT[$1]=defer; REASON[$1]=$2; RETRY[$1]=$(( $(date +%s) + $3 )); fi
+}
+defer_batch_order() {  # missing evidence preserves the receipt even after a week
+  VERDICT[$1]=defer; REASON[$1]=$2; RETRY[$1]=$(( $(date +%s) + 900 ))
 }
 N=0
 while IFS= read -r row; do
@@ -194,10 +297,20 @@ done
 # Filing order: an earlier open pull request or batch from another author, opened before this file was received, goes
 # first. Batches: the map of every open batch's files; single pull requests: the site's list, which must be ORDER_MARGIN
 # newer than the receipt (the claim only gives such receipts; checked again here). Unreadable: everything waits.
-list_open_batches "$BC/open-queue" && build_open_paths "$BC/open-queue" "$BC/open-paths" || {
-  for (( i = 0; i < N; i++ )); do [[ -n ${VERDICT[$i]} ]] || REASON[$i]="the open batches could not be read (filing order)"; done
+decisions=$(
+  for (( i = 0; i < N; i++ )); do
+    [[ -z ${VERDICT[$i]} ]] || continue
+    printf '%s\t%s\t%s\t%s\n' "$i" "${PATHS[$i]}" "${HANDLE[$i]}" "${AT_ISO[$i]}"
+  done | batch_order
+) || {
+  for (( i = 0; i < N; i++ )); do [[ -n ${VERDICT[$i]} ]] || defer_batch_order "$i" "the open batches could not be read (filing order)"; done
   report; die "cannot read the open batches (filing order): the claim's files return to the queue" 4
 }
+declare -A BATCH_KIND=() BATCH_PR=()
+while IFS=$'\t' read -r i kind pr; do
+  [[ -n $i ]] || continue
+  BATCH_KIND[$i]=$kind; BATCH_PR[$i]=$pr
+done <<< "$decisions"
 : > "$BC/earliest.tsv"
 for h in $(for (( i = 0; i < N; i++ )); do [[ -z ${VERDICT[$i]} ]] && printf '%s\n' "${HANDLE[$i]}"; done | sort -fu); do
   q=""
@@ -221,12 +334,10 @@ for h in $(for (( i = 0; i < N; i++ )); do [[ -z ${VERDICT[$i]} ]] && printf '%s
         block "$i" "an earlier open pull request from another author (#$e_pr) is waiting with this problem: it goes first" 7200; continue
       fi
     fi
-    # (GitHub's opening times and the receipt's, both YYYY-MM-DDTHH:MM:SSZ, compare as text)
-    b_pr=$(awk -F'\t' -v p="${PATHS[$i]}" -v me="${HANDLE[$i],,}" -v at="${AT_ISO[$i]}" \
-      '$1 == p && tolower($3) != me && $4 ~ /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z$/ && $4 < at { print $2; exit }' "$BC/open-paths")
-    if [[ $b_pr =~ ^[0-9]+$ ]]; then
-      block "$i" "an earlier open batch from another author (#$b_pr) has this file: it goes first" 7200
-    fi
+    case ${BATCH_KIND[$i]:-} in
+      mapped) block "$i" "$(batch_order_reason mapped "${BATCH_PR[$i]}")" 7200 ;;
+      missing|unavailable) defer_batch_order "$i" "$(batch_order_reason "${BATCH_KIND[$i]}" "${BATCH_PR[$i]}")" ;;
+    esac
   done
 done
 
